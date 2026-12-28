@@ -3,6 +3,7 @@ import { bindInput } from './input.js'
 import { bindDebug } from './debug.js'
 import { progress } from './field.js'
 import { render } from './renderer.js'
+import { LEVEL_GOAL } from './config.js'
 
 const game = createGame()
 const canvas = document.querySelector('canvas')
@@ -11,7 +12,32 @@ const fill = document.querySelector('#fill')
 let previousPercent = -1
 const panel = document.querySelector('#panel')
 const updateDebug = bindDebug(game)
-let frames = 0, sampledAt = performance.now(), fps = 0, started = false
+let frames = 0, sampledAt = performance.now(), fps = 0
+document.querySelector('#goal').textContent = `${LEVEL_GOAL} %`
+let previousState, previousLevel
+
+function updateMessage() {
+  const complete = game.completedAt !== null && !game.captures.length
+  const state = game.paused ? 'paused' : complete ? 'complete' : game.started ? 'playing' : 'ready'
+  if (state === previousState && game.level === previousLevel) return
+  previousState = state
+  previousLevel = game.level
+  document.querySelector('#level').textContent = String(game.level).padStart(2,'0')
+  document.querySelector('#message').hidden = state === 'playing'
+  document.querySelector('#pause span').textContent = game.paused ? 'Weiter' : 'Pause'
+  const headline = document.querySelector('#headline')
+  const hint = document.querySelector('#hint')
+  if (game.paused) {
+    headline.textContent = 'Pause'
+    hint.textContent = 'P zum Fortsetzen'
+  } else if (complete) {
+    headline.textContent = `Level ${game.level} geschafft!`
+    hint.textContent = `Weiter mit Level ${game.level + 1}`
+  } else {
+    headline.textContent = 'Bereit?'
+    hint.textContent = 'Pfeiltaste zum Starten'
+  }
+}
 
 function send(action) {
   if (action === 'debug') {
@@ -23,12 +49,6 @@ function send(action) {
     game.settings.speed = Math.min(80, Math.max(20, game.settings.speed + step))
   } else {
     command(game,action,performance.now())
-    if (action === 'restart') started = false
-    if (game.player.moving) started = true
-    document.querySelector('#message').hidden = started && !game.paused
-    document.querySelector('#headline').textContent = game.paused ? 'Pause' : 'Bereit?'
-    document.querySelector('#hint').textContent = game.paused ? 'P zum Fortsetzen' : 'Pfeiltaste zum Starten'
-    document.querySelector('#pause span').textContent = game.paused ? 'Weiter' : 'Pause'
   }
   updateDebug(fps)
 }
@@ -46,10 +66,12 @@ function frame(now) {
     updateDebug(fps)
   }
   render(canvas,game)
+  updateMessage()
   const value = progress(game.field)
   if (value !== previousPercent) {
-    percent.textContent = value.toFixed(1).replace('.',',') + ' %'
-    fill.style.width = `${value}%`
+    const displayed = Math.floor(value * 10) / 10
+    percent.textContent = displayed.toFixed(1).replace('.',',') + ' %'
+    fill.style.width = `${Math.min(100, value * 100 / LEVEL_GOAL)}%`
     previousPercent = value
   }
   requestAnimationFrame(frame)

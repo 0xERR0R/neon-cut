@@ -1,9 +1,10 @@
-import { WIDTH, SPEED, MOSAIC_MS } from './config.js'
-import { HIDDEN, REVEALED, TRAIL, createField, groups, claim } from './field.js'
+import { WIDTH, SPEED, MOSAIC_MS, LEVEL_GOAL, LEVEL_MESSAGE_MS } from './config.js'
+import { HIDDEN, REVEALED, TRAIL, createField, groups, claim, progress } from './field.js'
 import { createPlayer, turn, advance } from './player.js'
 
 export function createGame() {
   return {
+    level: 1, started: false, completedAt: null,
     field: createField(), player: createPlayer(), paused: false, timeMs: 0,
     trail: [], captures: [], region: [], safe: 0,
     settings: { speed: SPEED, grid: false, selfCollision: true }
@@ -20,7 +21,10 @@ export function command(g, action, now) {
   if (action === 'restart') Object.assign(g, createGame(), { settings: g.settings })
   else if (action === 'hide') g.paused = true
   else if (action === 'pause') g.paused = !g.paused
-  else if (!g.paused) turn(g.player, action, g.trail.length > 0)
+  else if (!g.paused && g.completedAt === null) {
+    g.started = true
+    turn(g.player, action, g.trail.length > 0)
+  }
 }
 
 function closeCut(g, at) {
@@ -62,6 +66,10 @@ function enter(g, id, previous, at) {
     g.trail.push(id)
   } else if (cells[id] === REVEALED && g.trail.length) {
     closeCut(g, at)
+    if (progress(g.field) >= LEVEL_GOAL) {
+      g.completedAt = at
+      return false
+    }
   }
   return true
 }
@@ -78,5 +86,8 @@ export function tick(g, ms) {
   })
   if (g.captures.length && g.timeMs - g.captures[0].at >= MOSAIC_MS) {
     g.captures = g.captures.filter(c => g.timeMs - c.at < MOSAIC_MS)
+  }
+  if (g.completedAt !== null && g.timeMs - g.completedAt >= MOSAIC_MS + LEVEL_MESSAGE_MS) {
+    Object.assign(g, createGame(), { level: g.level + 1, settings: g.settings })
   }
 }

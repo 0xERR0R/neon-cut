@@ -9,6 +9,49 @@ function move(g, dir, ms) {
   tick(g, ms)
 }
 
+function finishLevel(g) {
+  // Halve the remaining area three times: 50%, 75%, 87.5%.
+  move(g,'down',2700)
+  move(g,'left',1400)
+  move(g,'up',2625)
+  assert.equal(progress(g.field),75)
+  move(g,'left',700)
+  move(g,'down',2625)
+  assert.equal(progress(g.field),87.5)
+}
+
+test('Ab 80 % endet der Schnitt, dann startet das nächste Level auf leerem Feld', () => {
+  const g = createGame()
+  g.settings.grid = true
+  for (const level of [1,2]) {
+    finishLevel(g)
+    move(g,'left',400)
+    assert.deepEqual(position(g.player),[36,112])
+    assert.equal(g.captures.length,0)
+    assert.equal(g.level,level)
+    command(g,'pause')
+    tick(g,5000)
+    assert.equal(progress(g.field),87.5)
+    command(g,'pause')
+    tick(g,1500)
+    assert.equal(g.level,level+1)
+    assert.equal(progress(g.field),0)
+    assert.equal(g.settings.grid,true)
+    assert.deepEqual(position(g.player),[120,4])
+    assert.equal(g.player.moving,false)
+  }
+})
+
+test('Neustart bricht den Levelwechsel ab', () => {
+  const g = createGame()
+  finishLevel(g)
+  tick(g,500)
+  command(g,'restart')
+  tick(g,3000)
+  assert.equal(g.level,1)
+  assert.equal(progress(g.field),0)
+})
+
 test('Eingaben zwischen Frames gelten erst ab ihrem Zeitstempel', () => {
   const g = createGame()
   command(g,'down',0)

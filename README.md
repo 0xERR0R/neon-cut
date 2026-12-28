@@ -2,6 +2,8 @@
 
 Steuere Pip durch das dunkle Gebiet und erreiche wieder die blauen Fliesen. Die kleinere abgetrennte Fläche gehört dir. Eine Kollision mit der goldenen Spur setzt Pip zum Beginn des Schnitts zurück.
 
+Sobald du mindestens 80 % des inneren Felds aufgedeckt hast, ist das Level geschafft. Das nächste Level lädt automatisch mit einem frischen Feld. Pip wartet oben auf deinen ersten Tastendruck.
+
 Im Projektverzeichnis ausführen und [lokal spielen](http://127.0.0.1:8000/):
 
 ```sh
@@ -13,7 +15,7 @@ Ein kurzer Druck auf eine Pfeiltaste reicht. Pip fährt bis zum Außenrand. Auf 
 | Taste | Funktion |
 | --- | --- |
 | P | Pause oder fortsetzen, auch nach Tabwechsel |
-| R | Neustart mit aktuellen Einstellungen |
+| R | Neustart ab Level 1 mit aktuellen Einstellungen |
 | D | Debug-Menü mit FPS, Tempo, Raster und Selbstkollision |
 | + / − | Tempo in Schritten von 5 Zellen/s ändern (20–80, Startwert 40) |
 

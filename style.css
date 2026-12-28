@@ -20,6 +20,8 @@ main { width:min(91vw, calc(200svh - 356px), 1540px); margin:22px 0 }
 header,footer,.meter>div:first-child,.keys,button { display:flex; align-items:center }
 header,.meter>div:first-child { justify-content:space-between }
 header { margin:0 0 clamp(16px,3vh,32px) }
+.level { color:var(--gold); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; font-size:clamp(12px,1.4vw,20px) }
+.meter span { letter-spacing:0; white-space:nowrap }
 h1 { width:min(32%,310px); margin:0 }
 h1 svg { display:block; filter:drop-shadow(0 3px #3445ad) drop-shadow(0 0 10px #22caff55) }
 .meter { width:min(36%,360px); font-weight:bold; text-transform:uppercase; letter-spacing:.13em; color:#afc5e1; font-size:clamp(10px,1vw,14px) }
@@ -49,3 +51,4 @@ kbd { display:inline-grid; place-items:center; min-width:2em; height:2em; margin
 kbd:last-of-type { margin-right:10px }
 @media(max-height:510px) { main { width:min(90vw,145svh); margin:8px 0 } header { margin-bottom:12px } footer { margin-top:12px } }
 @media(max-width:750px) { main { width:94vw } footer { flex-wrap:wrap; gap:12px } .meter { width:48% } h1 { width:40% } .keys { width:100% } kbd:last-of-type { margin-right:5px } }
+@media(max-width:750px),(max-height:510px) { header { flex-wrap:wrap; row-gap:10px } .meter { order:3; width:100% } }

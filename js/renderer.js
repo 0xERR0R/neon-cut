@@ -68,7 +68,8 @@ function robot(ctx, x, y, facing) {
   ctx.save()
   ctx.translate(x,y)
   ctx.rotate({right:0, down:1, left:2, up:3}[facing]*Math.PI/2)
-  ctx.scale(.34,.34)
+  // Pip spans 22 drawing units including the antenna.
+  ctx.scale(TILE / 22, TILE / 22)
   function box(x,y,w,h,r,color) {
     ctx.fillStyle = color
     ctx.beginPath()
@@ -162,11 +163,11 @@ export function render(canvas, game) {
     for (const id of game.trail) ctx.lineTo(xOf(id)+.5,yOf(id)+.5)
     ctx.lineTo(x,y)
     ctx.strokeStyle = colors.trail
-    ctx.lineWidth = 2.8
+    ctx.lineWidth = TILE / 2
     ctx.globalAlpha = .15
     ctx.stroke()
     ctx.globalAlpha = 1
-    ctx.lineWidth = 1.15
+    ctx.lineWidth = TILE / 4
     ctx.stroke()
     ctx.restore()
   }
