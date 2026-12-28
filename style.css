@@ -1,0 +1,51 @@
+:root { color-scheme:dark; --cyan:#63fff6; --gold:#ffc359; font:16px ui-monospace,'Cascadia Mono','Liberation Mono',monospace }
+* { box-sizing:border-box }
+[hidden] { display:none !important }
+body {
+  margin:0; color:#e4f6ff; min-height:100svh; display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 108%,#22134b,transparent 58%),radial-gradient(ellipse at 50% 0%,#102445,transparent 70%),#040716;
+}
+body::before,body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:-1 }
+body::before {
+  background:radial-gradient(circle,#91edff88 1px,transparent 1.4px) 25px 15px / 193px 137px,
+             radial-gradient(circle,#b399ff88 .8px,transparent 1.2px) 0 0 / 127px 117px,
+             radial-gradient(circle,#aadeff55 .6px,transparent 1px) 11px 33px / 71px 79px;
+}
+body::after {
+  top:68%; background:linear-gradient(#7852dc55 1px,transparent 1px),linear-gradient(90deg,#7852dc55 1px,transparent 1px);
+  background-size:66px 32px; transform-origin:bottom; transform:perspective(220px) rotateX(56deg) scale(1.6);
+  mask-image:linear-gradient(transparent,#0009);
+}
+main { width:min(91vw, calc(200svh - 356px), 1540px); margin:22px 0 }
+header,footer,.meter>div:first-child,.keys,button { display:flex; align-items:center }
+header,.meter>div:first-child { justify-content:space-between }
+header { margin:0 0 clamp(16px,3vh,32px) }
+h1 { width:min(32%,310px); margin:0 }
+h1 svg { display:block; filter:drop-shadow(0 3px #3445ad) drop-shadow(0 0 10px #22caff55) }
+.meter { width:min(36%,360px); font-weight:bold; text-transform:uppercase; letter-spacing:.13em; color:#afc5e1; font-size:clamp(10px,1vw,14px) }
+#percent { color:var(--cyan); text-shadow:0 0 12px #00efff80; font-size:1.55em; letter-spacing:0 }
+.track { background:#17314c; margin-top:7px; height:10px; mask:repeating-linear-gradient(90deg,black 0 4%,transparent 4% 5%) }
+#fill { background:var(--cyan); height:100%; width:0 }
+.frame { position:relative; border:2px solid #65f6ff; box-shadow:0 0 9px #26deff99,0 0 40px #008ddd35; background:#081528 }
+canvas { width:100%; aspect-ratio:2; display:block }
+#message { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:clamp(4px,1vw,14px); pointer-events:none; background:radial-gradient(ellipse closest-side,#081528 35%,transparent) }
+#message img { width:8%; height:auto; filter:drop-shadow(0 0 14px #52cbff60); animation:float 3s ease-in-out infinite }
+@keyframes float { 50% { transform:translateY(-6%) } }
+#headline { text-transform:uppercase; font:italic 1000 clamp(18px,3.8vw,60px)/1 system-ui,sans-serif; letter-spacing:.04em; text-shadow:0 3px #3758a9,0 0 24px #33cbff50 }
+#hint { color:var(--gold); font-weight:bold; font-size:clamp(10px,1.3vw,19px); letter-spacing:.05em }
+#hint::before { content:'› '; } #hint::after { content:' ‹'; }
+footer { margin-top:22px; gap:clamp(12px,3vw,52px); color:#adc1de; font-size:clamp(12px,1.1vw,16px) }
+button { font:inherit; border:0; background:none; padding:0; color:inherit; cursor:pointer }
+button:hover,button:focus-visible,button[aria-expanded=true] { color:var(--cyan) }
+#debug { margin-left:auto }
+#changed { color:var(--gold); margin-right:12px }
+#panel { position:absolute; top:3%; right:2%; background:#081427f5; color:#e4f6ff; border:1px solid var(--cyan); padding:16px; width:min(250px,90%); font-size:14px; max-height:94%; overflow:auto; box-shadow:0 10px 24px #02081799 }
+#panel strong,#panel output { color:var(--cyan) }
+#panel output { float:right }
+#panel label { display:block; margin-top:14px }
+#panel input { margin:0; accent-color:var(--cyan); vertical-align:middle }
+#panel #speed { width:100%; margin-top:8px }
+kbd { display:inline-grid; place-items:center; min-width:2em; height:2em; margin-right:4px; background:#112340; border:1px solid #38537a; border-bottom-width:3px; border-radius:5px; font:bold 1em monospace; color:#d5efff }
+kbd:last-of-type { margin-right:10px }
+@media(max-height:510px) { main { width:min(90vw,145svh); margin:8px 0 } header { margin-bottom:12px } footer { margin-top:12px } }
+@media(max-width:750px) { main { width:94vw } footer { flex-wrap:wrap; gap:12px } .meter { width:48% } h1 { width:40% } .keys { width:100% } kbd:last-of-type { margin-right:5px } }

@@ -1,0 +1,174 @@
+import { WIDTH, HEIGHT, TILE, colors } from './config.js'
+import { REVEALED } from './field.js'
+import { position } from './player.js'
+import { mosaic, scale } from './effects.js'
+
+const backgrounds = new WeakMap()
+const animations = new WeakMap()
+const xOf = id => id % WIDTH
+const yOf = id => Math.floor(id / WIDTH)
+
+function tile(ctx, x, y, size) {
+  const width = (TILE - .42) * size
+  const inset = (TILE - width) / 2
+  ctx.fillStyle = colors.tile
+  ctx.fillRect(x+inset, y+inset, width, width)
+  ctx.fillStyle = '#54e9ff35'
+  ctx.fillRect(x+inset, y+inset, width, Math.min(.25,width))
+}
+
+function drawTile(ctx, t, size) {
+  if (t.ids.length === TILE*TILE) return tile(ctx,t.x,t.y,size)
+  ctx.save()
+  ctx.beginPath()
+  for (const id of t.ids) ctx.rect(xOf(id),yOf(id),1,1)
+  ctx.clip()
+  tile(ctx,t.x,t.y,size)
+  ctx.restore()
+}
+
+// Store finished tiles once. The cache belongs to the canvas, not the game:
+// resizing or skipping an entire animation must still show all captured cells.
+function settle(layer, t) {
+  drawTile(layer.ctx,t,1)
+  for (const id of t.ids) layer.painted[id] = 1
+}
+
+function updateTerrain(layer, game) {
+  const { cells } = game.field
+  const pending = new Uint8Array(cells.length)
+  layer.growing = []
+  for (const capture of game.captures) {
+    if (!animations.has(capture)) animations.set(capture, mosaic(capture.ids,capture.at))
+    for (const t of animations.get(capture)) {
+      if (layer.painted[t.ids[0]]) continue
+      layer.growing.push(t)
+      for (const id of t.ids) pending[id] = 1
+    }
+  }
+  const missing = []
+  const edges = new Path2D()
+  for (let i=0; i<cells.length; i++) {
+    if (cells[i] === REVEALED) {
+      if (!layer.painted[i] && !pending[i]) missing.push(i)
+      continue
+    }
+    const x = xOf(i), y = yOf(i)
+    if (cells[i-1] === REVEALED) { edges.moveTo(x,y); edges.lineTo(x,y+1) }
+    if (cells[i+1] === REVEALED) { edges.moveTo(x+1,y); edges.lineTo(x+1,y+1) }
+    if (cells[i-WIDTH] === REVEALED) { edges.moveTo(x,y); edges.lineTo(x+1,y) }
+    if (cells[i+WIDTH] === REVEALED) { edges.moveTo(x,y+1); edges.lineTo(x+1,y+1) }
+  }
+  for (const t of mosaic(missing,0,()=>0)) settle(layer,t)
+  layer.edges = edges
+  layer.captures = game.captures
+}
+
+function robot(ctx, x, y, facing) {
+  ctx.save()
+  ctx.translate(x,y)
+  ctx.rotate({right:0, down:1, left:2, up:3}[facing]*Math.PI/2)
+  ctx.scale(.34,.34)
+  function box(x,y,w,h,r,color) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.roundRect(x,y,w,h,r)
+    ctx.fill()
+  }
+  const halo = ctx.createRadialGradient(0,0,6,0,0,19)
+  halo.addColorStop(0, '#ffbe4980')
+  halo.addColorStop(1, '#ffbe4900')
+  ctx.fillStyle = halo
+  ctx.fillRect(-19,-19,38,38)
+  box(-12,-1,6,2,1,colors.trail)
+  box(-13,-2,4,4,2,colors.trail)
+  for (const dy of [-11,7]) box(-8,dy,12,4,2,colors.trail)
+  box(-9,-8,18,16,5,'#fff')
+  box(-3,-6,11,12,4,'#041831')
+  for (const dy of [-4,1]) box(1,dy,3,3,1.5,colors.edge)
+  ctx.restore()
+}
+
+function drawGrid(ctx) {
+  ctx.beginPath()
+  for (let x=1; x<WIDTH; x++) { ctx.moveTo(x,0); ctx.lineTo(x,HEIGHT) }
+  for (let y=1; y<HEIGHT; y++) { ctx.moveTo(0,y); ctx.lineTo(WIDTH,y) }
+  ctx.strokeStyle = '#94dfff44'
+  ctx.lineWidth = .12
+  ctx.stroke()
+}
+
+function createLayer(canvas, field) {
+  const image = document.createElement('canvas')
+  image.width = canvas.width
+  image.height = canvas.height
+  const ctx = image.getContext('2d')
+  ctx.setTransform(image.width/WIDTH,0,0,image.height/HEIGHT,0,0)
+  ctx.fillStyle = colors.sea
+  ctx.fillRect(0,0,WIDTH,HEIGHT)
+  ctx.fillStyle = colors.dot
+  for (let y=2; y<HEIGHT; y+=TILE) {
+    for (let x=2; x<WIDTH; x+=TILE) ctx.fillRect(x-.22,y-.22,.44,.44)
+  }
+  const layer = { image, ctx, field, painted: new Uint8Array(field.cells.length) }
+  backgrounds.set(canvas,layer)
+  return layer
+}
+
+function drawField(canvas, ctx, game) {
+  let layer = backgrounds.get(canvas)
+  if (!layer || layer.field !== game.field || layer.image.width !== canvas.width) {
+    layer = createLayer(canvas,game.field)
+  }
+  if (layer.captures !== game.captures) updateTerrain(layer,game)
+  const tiles = layer.growing
+  for (let i=tiles.length-1; i>=0; i--) {
+    if (scale(tiles[i],game.timeMs) < 1) continue
+    settle(layer,tiles[i])
+    tiles[i] = tiles[tiles.length-1]
+    tiles.pop()
+  }
+  ctx.resetTransform()
+  ctx.drawImage(layer.image,0,0)
+  ctx.setTransform(canvas.width/WIDTH,0,0,canvas.height/HEIGHT,0,0)
+  for (const t of tiles) {
+    const size = scale(t,game.timeMs)
+    if (size) drawTile(ctx,t,size)
+  }
+  ctx.strokeStyle = colors.edge
+  ctx.lineWidth = 1.6
+  ctx.globalAlpha = .14
+  ctx.stroke(layer.edges)
+  ctx.globalAlpha = 1
+  ctx.lineWidth = .48
+  ctx.stroke(layer.edges)
+}
+
+export function render(canvas, game) {
+  const width = Math.round(canvas.getBoundingClientRect().width * devicePixelRatio)
+  if (!width) return
+  if (canvas.width !== width || canvas.height !== Math.round(width/2)) {
+    canvas.width = width
+    canvas.height = Math.round(width/2)
+  }
+  const ctx = canvas.getContext('2d')
+  drawField(canvas,ctx,game)
+  if (game.settings.grid) drawGrid(ctx)
+  const [x,y] = position(game.player).map(v => v+.5)
+  if (game.trail.length) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.moveTo(xOf(game.safe)+.5,yOf(game.safe)+.5)
+    for (const id of game.trail) ctx.lineTo(xOf(id)+.5,yOf(id)+.5)
+    ctx.lineTo(x,y)
+    ctx.strokeStyle = colors.trail
+    ctx.lineWidth = 2.8
+    ctx.globalAlpha = .15
+    ctx.stroke()
+    ctx.globalAlpha = 1
+    ctx.lineWidth = 1.15
+    ctx.stroke()
+    ctx.restore()
+  }
+  robot(ctx,x,y,game.player.pending ?? game.player.facing)
+}

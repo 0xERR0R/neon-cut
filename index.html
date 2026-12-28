@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neon Cut · Pip</title>
+  <link rel="icon" href="./pip.svg">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1 aria-label="Neon Cut">
+        <svg viewBox="0 0 249 42" aria-hidden="true">
+          <defs>
+            <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="white"/><stop offset=".49" stop-color="#e2faff"/><stop offset=".5" stop-color="#98baff"/><stop offset="1" stop-color="#f3fcff"/></linearGradient>
+            <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#aaffff"/><stop offset="1" stop-color="#00dcec"/></linearGradient>
+            <path id="n" d="M0 36V0h9l13 19V0h9v36h-9L9 17v19Z"/>
+          </defs>
+          <g transform="translate(10 2) skewX(-13)" fill="url(#chrome)">
+            <use href="#n"/><path d="M35 0h29v8H45v6h16v8H45v6h19v8H35Z"/>
+            <path fill-rule="evenodd" d="M74 0h20l6 6v24l-6 6H74l-6-6V6Zm4 9v18h12V9Z"/><use href="#n" x="104"/>
+            <g fill="url(#ice)"><path d="M151 0h24v9h-20v18h20v9h-24l-6-6V6Zm28 0h10v27h11V0h10v30l-6 6h-19l-6-6Zm34 0h31v9h-11v27h-10V9h-10Z"/></g>
+          </g>
+        </svg>
+      </h1>
+      <div class="meter">
+        <div>Aufgedeckt <output id="percent">0,0 %</output></div>
+        <div class="track"><div id="fill"></div></div>
+      </div>
+    </header>
+    <section class="frame" aria-label="Spielfeld">
+      <canvas width="1440" height="720">Bitte aktiviere Canvas für das Spiel.</canvas>
+      <div id="message">
+        <img src="./pip.svg" width="84" height="70" alt="Pip">
+        <strong id="headline">Bereit?</strong>
+        <span id="hint">Pfeiltaste zum Starten</span>
+      </div>
+      <aside id="panel" hidden>
+        <div><strong>DEBUG</strong><output id="fps"></output></div>
+        <label for="speed">Tempo <output id="rate"></output></label>
+        <input id="speed" type="range" min="20" max="80" step="5" value="40">
+        <label><input id="grid" type="checkbox"> Raster anzeigen</label>
+        <label><input id="collision" type="checkbox" checked> Selbstkollision</label>
+      </aside>
+    </section>
+    <footer>
+      <div class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Bewegen</div>
+      <button id="pause"><kbd>P</kbd> <span>Pause</span></button>
+      <button id="restart"><kbd>R</kbd> Neustart</button>
+      <button id="debug" aria-controls="panel" aria-expanded="false"><span id="changed" hidden>Geändert</span><kbd>D</kbd> Debug</button>
+    </footer>
+  </main>
+</body>
+</html>
