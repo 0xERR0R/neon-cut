@@ -6,7 +6,7 @@ import { createField, TRAIL, REVEALED } from '../js/field.js'
 import { fits } from '../js/collision.js'
 import { createPlayer } from '../js/player.js'
 
-test('Mine streift die äußere Ecke einer L-Wand ohne einzudringen', () => {
+test('A mine grazes the outside corner of an L-shaped wall without entering it', () => {
   const field = createField()
   for (let d=0; d<8; d++) {
     field.cells[20*240+20-d] = REVEALED
@@ -17,7 +17,7 @@ test('Mine streift die äußere Ecke einer L-Wand ohne einzudringen', () => {
   assert.deepEqual([end.sx,end.sy],[1,-1])
 })
 
-test('Geschlossene Ecke und Wände reflektieren mit Restzeit', () => {
+test('Mines use the remaining time after bouncing off walls and inside corners', () => {
   const f = createField()
   for (const [sx,sy,ms,x,y] of [[-1,-1,300,10.8,10.8],[-1,1,200,9.8,12],[1,-1,200,12,9.8]]) {
     const {end} = flight(f,{x:10,y:10,sx,sy},10*Math.SQRT2,ms)
@@ -29,7 +29,7 @@ test('Geschlossene Ecke und Wände reflektieren mit Restzeit', () => {
   assert.ok(Math.abs(end.x-12)<1e-6 && Math.abs(end.y-12)<1e-6)
 })
 
-test('Level 7 behält die Schwierigkeit von Level 6', () => {
+test('Level 7 keeps the difficulty of level 6', () => {
   assert.deepEqual([1,2,3,4,5,6,7].map(n => {
     const {count,speed} = levelRules(n)
     return [count,speed]
@@ -37,7 +37,7 @@ test('Level 7 behält die Schwierigkeit von Level 6', () => {
   assert.equal(levelRules(1,60).speed,36)
 })
 
-test('Wiederholte Zufallswerte verhindern keinen sicheren Start', () => {
+test('Mines spawn safely even when the random generator repeats a value', () => {
   const mines = spawnMines(5,createPlayer(),()=>0)
   assert.equal(mines.length,5)
   for (const [i,m] of mines.entries()) {

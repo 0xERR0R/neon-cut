@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPlayer, turn, advance, position } from '../js/player.js'
 
-test('Knick erst am Mittelpunkt, Randstopp und Umkehr', () => {
+test('Pip turns at cell centers, stops at the border and can reverse there', () => {
   const p = createPlayer(), ok = () => true
   turn(p,'down',false)
   advance(p,.5,ok)
@@ -17,7 +17,7 @@ test('Knick erst am Mittelpunkt, Randstopp und Umkehr', () => {
   assert.deepEqual(position(p), [5,5])
 })
 
-test('Pip bleibt beim Abbiegen in allen vier Ecken vollständig im Feld', () => {
+test('Pip stays fully visible when turning in all four corners', () => {
   const p = createPlayer()
   for (const [dir,x,y] of [['right',235,4], ['up',235,4], ['down',235,115], ['left',4,115], ['up',4,4]]) {
     turn(p,dir,false)

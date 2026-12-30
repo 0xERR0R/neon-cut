@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { keyAction } from '../js/input.js'
 import { createGame, command, tick } from '../js/game.js'
 
-test('Pause ohne Wiederholung und ohne Nachholen', () => {
+test('Pause ignores key repeats and skips time spent paused', () => {
   assert.equal(keyAction('P',true),null)
   assert.equal(keyAction('ArrowDown',false),'down')
   const g = createGame()

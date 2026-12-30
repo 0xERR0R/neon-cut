@@ -1,32 +1,49 @@
 # Neon Cut
 
-**[Im Browser spielen](https://0xerr0r.github.io/neon-cut/)**
+**[Play in your browser](https://0xerr0r.github.io/neon-cut/)**
 
-Steuere Pip durch das dunkle Gebiet und erreiche wieder die blauen Fliesen. Jeder abgetrennte Bereich ohne Stachelmine gehört dir. Sind auf beiden Seiten Minen, gewinnst du nur die Spur. Schließt du Minen auf weniger als 16 Fliesen ein, explodieren sie und du gewinnst auch ihre Fläche.
+Guide Pip through the dark part of the field and return to the blue tiles to complete a cut. Capture **80%** of the field to advance to the next level.
 
-Du beginnst mit drei Leben. Berührt eine Mine Pip oder seine offene Spur, verlierst du ein Leben. Das gilt auch, wenn Pip seine Spur kreuzt. Nach der Explosion wartet Pip am Anfang des Schnitts auf eine Pfeiltaste. Bei null Leben endet das Spiel. Jedes geschaffte Level bringt ein Leben, bis zu fünf insgesamt.
+## How to play
 
-Sobald du mindestens 80 % des inneren Felds aufgedeckt hast, ist das Level geschafft. Das nächste Level lädt automatisch mit einem frischen Feld. Pip wartet oben auf deinen ersten Tastendruck.
+Tap an arrow key to start. Pip keeps moving until you turn or reach the edge of the field. You can turn at right angles while drawing a trail, but you can't reverse until you're back on blue tiles.
 
-Im Projektverzeichnis ausführen und [lokal spielen](http://127.0.0.1:8000/):
+- **Capture territory.** Every region you cut off that contains no mines becomes yours. If mines remain on both sides, you normally capture just the trail.
+- **Trap mines.** Enclose mines in an area smaller than 16 tiles to destroy them and capture the area.
+- **Protect your trail.** You lose a life if a mine touches Pip or the open trail, or if Pip crosses the trail. After the explosion, Pip returns to the start of the cut. Press an arrow key to move again.
+
+You start with three lives. Each completed level awards one extra life, up to five. The next level loads automatically with a fresh field. The game ends when you run out of lives.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| Arrow keys | Start moving or change direction |
+| P | Pause or resume, including after switching tabs |
+| R | Restart at level 1 with the current settings |
+| D | Toggle the debug panel |
+| + / − | Adjust Pip's speed in steps of 5 cells/s (range: 20–80, default: 40) |
+
+## Debug settings
+
+Level 1 starts with two mines moving at 60% of Pip's speed. By level 6, five mines move at 90%. Move either mine slider all the way left to restore the level default. Mine count changes apply to the next field, and the minimum area applies to the next cut.
+
+Frozen mines still cause hits. Infinite lives prevent life loss but keep the hit effect and reset. Enable **Show hitboxes** to see the collision circles in green.
+
+## Run locally
+
+From the project directory, start a static server and open [localhost:8000](http://127.0.0.1:8000/):
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Ein kurzer Druck auf eine Pfeiltaste reicht. Pip fährt bis zum Außenrand. Auf der offenen Spur ist direktes Umkehren gesperrt.
+Run the tests with Node.js 22:
 
-| Taste | Funktion |
-| --- | --- |
-| P | Pause oder fortsetzen, auch nach Tabwechsel |
-| R | Neustart ab Level 1 mit aktuellen Einstellungen |
-| D | Debug-Menü mit FPS, Tempo, Minen, Kollisionsregeln und Hilfsanzeigen |
-| + / − | Tempo in Schritten von 5 Zellen/s ändern (20–80, Startwert 40) |
+```sh
+node --test
+```
 
-Die Minen starten mit 60 % von Pips Tempo. Anzahl und Geschwindigkeit steigen bis Level 6 auf fünf Minen und 90 %. Im Debug-Menü schaltet die linke Position der beiden Minenregler zurück auf die Levelwerte. Eine neue Anzahl gilt ab dem nächsten Feld, die Mindestfläche ab dem nächsten Schnitt. Eingefrorene Minen bleiben gefährlich. Unendlich viele Leben verhindern nur den Lebensabzug. Die grünen Kreise zeigen die tatsächlichen Trefferradien.
+## Deployment
 
-`node --test` führt die Tests mit Node.js 22 aus. Das Spiel selbst benötigt nur `index.html`, `style.css`, `pip.svg` und `js/` auf einem statischen Webserver.
-
-## Veröffentlichung
-
-[GitHub Actions](https://github.com/0xERR0R/neon-cut/actions/workflows/pages.yml) führt bei Pull Requests und Pushes auf `master` alle Tests aus. Nach einem erfolgreichen Build auf `master` veröffentlicht GitHub Pages die Spieldateien automatisch. Bei einem fehlgeschlagenen Test bleibt die bisherige Version online.
+[GitHub Actions](https://github.com/0xERR0R/neon-cut/actions/workflows/pages.yml) runs the tests on pull requests targeting `master` and on every push to `master`. Successful builds on `master` publish `index.html`, `style.css`, `pip.svg`, and `js/` to GitHub Pages. If a test fails, the previous version stays online.

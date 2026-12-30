@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -27,42 +27,42 @@
       </h1>
       <div class="level">Level <output id="level">01</output><div id="lives" role="img"></div></div>
       <div class="meter">
-        <div>Aufgedeckt <span><output id="percent">0,0 %</output> / <span id="goal"></span></span></div>
+        <div>Captured <span><output id="percent">0.0%</output> / <span id="goal"></span></span></div>
         <div class="track"><div id="fill"></div></div>
       </div>
     </header>
-    <section class="frame" aria-label="Spielfeld">
-      <canvas width="1440" height="720">Bitte aktiviere Canvas für das Spiel.</canvas>
+    <section class="frame" aria-label="Playing field">
+      <canvas width="1440" height="720">You need a browser that supports Canvas to play Neon Cut.</canvas>
       <div id="message">
         <img src="./pip.svg" width="84" height="70" alt="Pip">
-        <strong id="headline">Bereit?</strong>
-        <span id="hint">Pfeiltaste zum Starten</span>
+        <strong id="headline">Ready?</strong>
+        <span id="hint">Press an arrow key to start</span>
       </div>
       <aside id="panel" hidden>
         <div><strong>DEBUG</strong><output id="fps"></output></div>
-        <label for="speed">Pip <output id="rate"></output></label>
+        <label for="speed">Pip speed <output id="rate"></output></label>
         <input id="speed" type="range" min="20" max="80" step="5" value="40">
-        <label for="mineSpeed">Minen <output id="mineRate"></output></label>
+        <label for="mineSpeed">Mine speed <output id="mineRate"></output></label>
         <input id="mineSpeed" type="range" min="0" max="80" value="0">
-        <label for="mineCount">Anzahl <output id="count"></output></label>
+        <label for="mineCount">Mine count <output id="count"></output></label>
         <input id="mineCount" type="range" min="0" max="10" value="0">
-        <small>Ab nächstem Feld · ganz links: Levelwert</small>
-        <label for="minTiles">Mindestfläche <output id="area"></output></label>
+        <small>Count applies next round. Slide either mine control fully left for the level default.</small>
+        <label for="minTiles">Minimum area <output id="area"></output></label>
         <input id="minTiles" type="range" min="0" max="64" value="16">
-        <label><input id="frozen" type="checkbox"> Minen einfrieren</label>
+        <label><input id="frozen" type="checkbox"> Freeze mines</label>
         <label><input id="playerCollision" type="checkbox" checked> Pip ↔ Mine</label>
-        <label><input id="trailCollision" type="checkbox" checked> Spur ↔ Mine</label>
-        <label><input id="collision" type="checkbox" checked> Selbstkollision</label>
-        <label><input id="infiniteLives" type="checkbox"> Unendlich viele Leben</label>
-        <label><input id="showHitboxes" type="checkbox"> Kollisionskreise</label>
-        <label><input id="grid" type="checkbox"> Raster anzeigen</label>
+        <label><input id="trailCollision" type="checkbox" checked> Trail ↔ Mine</label>
+        <label><input id="collision" type="checkbox" checked> Self-collision</label>
+        <label><input id="infiniteLives" type="checkbox"> Infinite lives</label>
+        <label><input id="showHitboxes" type="checkbox"> Show hitboxes</label>
+        <label><input id="grid" type="checkbox"> Show grid</label>
       </aside>
     </section>
     <footer>
-      <div class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Bewegen</div>
+      <div class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Move</div>
       <button id="pause"><kbd>P</kbd> <span>Pause</span></button>
-      <button id="restart"><kbd>R</kbd> Neustart</button>
-      <button id="debug" aria-controls="panel" aria-expanded="false"><span id="changed" hidden>Geändert</span><kbd>D</kbd> Debug</button>
+      <button id="restart"><kbd>R</kbd> Restart</button>
+      <button id="debug" aria-controls="panel" aria-expanded="false"><span id="changed" hidden>Modified</span><kbd>D</kbd> Debug</button>
     </footer>
   </main>
 </body>

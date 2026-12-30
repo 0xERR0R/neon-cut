@@ -17,11 +17,11 @@ export function bindDebug(game) {
       if (input.type === 'checkbox') input.checked = value
       else if (input.valueAsNumber !== (value ?? 0)) input.value = value ?? 0
     }
-    byId('rate').value = `${settings.speed} Zellen/s`
+    byId('rate').value = `${settings.speed} cells/s`
     byId('fps').value = `${fps} FPS`
-    byId('mineRate').value = settings.mineSpeed === null ? `Level: ${level.speed}/s` : `${settings.mineSpeed}/s`
+    byId('mineRate').value = settings.mineSpeed === null ? `Level: ${level.speed} cells/s` : `${settings.mineSpeed} cells/s`
     byId('count').value = settings.mineCount ?? `Level: ${level.count}`
-    byId('area').value = `${settings.minTiles} Fliesen`
+    byId('area').value = `${settings.minTiles} ${settings.minTiles === 1 ? 'tile' : 'tiles'}`
     byId('changed').hidden = controls.every(input => {
       const name = key(input)
       return name === 'grid' || name === 'showHitboxes' || settings[name] === defaults[name]

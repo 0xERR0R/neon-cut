@@ -27,7 +27,7 @@ export function progress({ cells }) {
   return 100 * (innerSize - remaining) / innerSize
 }
 
-// Die aufgedeckten Randzellen begrenzen die Suche auch an Zeilenenden.
+// The revealed border keeps the search from wrapping around at row boundaries.
 export function groups({ cells }, seed, seen = new Uint8Array(cells.length)) {
   if (cells[seed] !== HIDDEN || seen[seed]) return []
   const queue = [seed]

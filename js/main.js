@@ -13,14 +13,14 @@ let previousPercent = -1
 const panel = document.querySelector('#panel')
 const updateDebug = bindDebug(game)
 let frames = 0, sampledAt = performance.now(), fps = 0
-document.querySelector('#goal').textContent = `${LEVEL_GOAL} %`
+document.querySelector('#goal').textContent = `${LEVEL_GOAL}%`
 let previousState, previousLevel, previousLives
 
 function updateMessage() {
   const complete = game.completedAt !== null && !game.captures.length
   if (previousLives !== game.lives) {
     const lives = document.querySelector('#lives')
-    lives.setAttribute('aria-label',`${game.lives} Leben`)
+    lives.setAttribute('aria-label',`${game.lives} ${game.lives === 1 ? 'life' : 'lives'}`)
     lives.replaceChildren(...Array.from({length:game.lives},()=>{
       const icon = new Image()
       icon.src = './pip.svg'
@@ -35,21 +35,21 @@ function updateMessage() {
   previousLevel = game.level
   document.querySelector('#level').textContent = String(game.level).padStart(2,'0')
   document.querySelector('#message').hidden = state === 'playing'
-  document.querySelector('#pause span').textContent = game.paused ? 'Weiter' : 'Pause'
+  document.querySelector('#pause span').textContent = game.paused ? 'Resume' : 'Pause'
   const headline = document.querySelector('#headline')
   const hint = document.querySelector('#hint')
   if (game.gameOver) {
     headline.textContent = 'Game Over'
-    hint.textContent = `Level ${game.level} · R für Neustart`
+    hint.textContent = `Level ${game.level} · Press R to restart`
   } else if (game.paused) {
-    headline.textContent = 'Pause'
-    hint.textContent = 'P zum Fortsetzen'
+    headline.textContent = 'Paused'
+    hint.textContent = 'Press P to resume'
   } else if (complete) {
-    headline.textContent = `Level ${game.level} geschafft!`
-    hint.textContent = `Weiter mit Level ${game.level + 1}`
+    headline.textContent = `Level ${game.level} complete!`
+    hint.textContent = `Up next: Level ${game.level + 1}`
   } else {
-    headline.textContent = 'Bereit?'
-    hint.textContent = 'Pfeiltaste zum Starten'
+    headline.textContent = 'Ready?'
+    hint.textContent = 'Press an arrow key to start'
   }
 }
 
@@ -85,7 +85,7 @@ function frame(now) {
   const value = progress(game.field)
   if (value !== previousPercent) {
     const displayed = Math.floor(value * 10) / 10
-    percent.textContent = displayed.toFixed(1).replace('.',',') + ' %'
+    percent.textContent = displayed.toFixed(1) + '%'
     fill.style.width = `${Math.min(100, value * 100 / LEVEL_GOAL)}%`
     previousPercent = value
   }

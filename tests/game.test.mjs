@@ -14,7 +14,7 @@ function fixedMines(g, ...xs) {
   g.mines = xs.map(x=>({x,y:40,sx:1,sy:1}))
 }
 
-test('Beim Schließen auf der Spur entscheidet die letzte durchflogene Zelle unabhängig vom Bildtakt',()=>{
+test('A mine on a closing trail uses the last cell it crossed regardless of frame rate',()=>{
   for (const ms of [25,1]) {
     const g=createGame()
     Object.assign(g.settings,{playerCollision:false,trailCollision:false,mineSpeed:48*Math.SQRT2})
@@ -29,7 +29,7 @@ test('Beim Schließen auf der Spur entscheidet die letzte durchflogene Zelle una
   }
 })
 
-test('Verbraucht die Spur den letzten freien Streifen, verschwindet nur die dortige Mine',()=>{
+test('Filling the last open strip removes only the mine inside it',()=>{
   const g=createGame()
   fixedMines(g,9,190)
   Object.assign(g.settings,{minTiles:0,playerCollision:false,trailCollision:false})
@@ -41,7 +41,7 @@ test('Verbraucht die Spur den letzten freien Streifen, verschwindet nur die dort
   assert.equal(g.bursts[0].kind,'mine')
 })
 
-test('Spurkontakt bleibt bei geschütztem Pip aktiv; unbegrenzte Leben verhindern nur den Abzug',()=>{
+test('Protecting Pip leaves the trail vulnerable; infinite lives only prevent life loss',()=>{
   const g=createGame()
   Object.assign(g.settings,{frozen:true,playerCollision:false,infiniteLives:true})
   g.mines=[{x:120,y:20,sx:1,sy:1}]
@@ -57,7 +57,7 @@ test('Spurkontakt bleibt bei geschütztem Pip aktiv; unbegrenzte Leben verhinder
   assert.equal(g.player.y,24)
 })
 
-test('Zwei Minen kreuzen einander ohne Ablenkung, Einfrieren stoppt nur die Minen',()=>{
+test('Mines pass through each other and freezing them does not stop Pip',()=>{
   const g=createGame()
   g.mines=[{x:40,y:40,sx:1,sy:1},{x:50,y:40,sx:-1,sy:1}]
   g.settings.mineSpeed=10*Math.SQRT2
@@ -70,7 +70,7 @@ test('Zwei Minen kreuzen einander ohne Ablenkung, Einfrieren stoppt nur die Mine
   assert.equal(g.player.x,180)
 })
 
-test('Kurz vor dem ersten Spurfeld vorgemerkte Umkehr bleibt gesperrt',()=>{
+test('Pip cannot reverse when a turn is queued just before entering the first trail cell',()=>{
   const g=createGame()
   fixedMines(g,20)
   move(g,'down',90)
@@ -78,7 +78,7 @@ test('Kurz vor dem ersten Spurfeld vorgemerkte Umkehr bleibt gesperrt',()=>{
   assert.deepEqual(position(g.player),[120,9])
 })
 
-test('Kontakt beim ersten offenen Spurfeld zählt sofort',()=>{
+test('Contact in the first trail cell counts immediately',()=>{
   const g=createGame()
   g.settings.frozen=true
   g.mines=[{x:120,y:10,sx:1,sy:1}]
@@ -86,7 +86,7 @@ test('Kontakt beim ersten offenen Spurfeld zählt sofort',()=>{
   assert.equal(g.lives,2)
 })
 
-test('Doppelkontakt im Abschlussmoment verhindert den Schnitt',()=>{
+test('Two simultaneous hits as the cut closes cost one life and prevent capture',()=>{
   const g=createGame()
   g.mines=[]
   move(g,'down',2675)
@@ -98,7 +98,7 @@ test('Doppelkontakt im Abschlussmoment verhindert den Schnitt',()=>{
   assert.ok(Math.abs(g.hitAt-2700)<1e-6)
 })
 
-test('Start wartet und beide Seiten bleiben bei Besetzung verdeckt',()=>{
+test('Mines wait for the first move and keep both occupied sides hidden',()=>{
   const g=createGame(), initial=structuredClone(g.mines)
   tick(g,1000)
   assert.deepEqual(g.mines,initial)
@@ -107,7 +107,7 @@ test('Start wartet und beide Seiten bleiben bei Besetzung verdeckt',()=>{
   assert.equal(g.captures[0].ids.length,104)
 })
 
-test('Die fliegende Mine trifft die Spur unabhängig von der Bildrate',()=>{
+test('A moving mine hits the trail at the same time regardless of frame rate',()=>{
   for (const ms of [25,1500]) {
     const g=createGame()
     g.settings.mineSpeed=20*Math.SQRT2
@@ -132,7 +132,7 @@ function finishLevel(g) {
   assert.equal(progress(g.field),87.5)
 }
 
-test('Ab 80 % endet der Schnitt, dann startet das nächste Level auf leerem Feld', () => {
+test('Capturing at least 80% ends the level and starts the next one on a fresh field', () => {
   const g = createGame()
   g.settings.grid = true
   for (const level of [1,2,3]) {
@@ -155,7 +155,7 @@ test('Ab 80 % endet der Schnitt, dann startet das nächste Level auf leerem Feld
   }
 })
 
-test('Neustart bricht den Levelwechsel ab', () => {
+test('Restart cancels the level transition', () => {
   const g = createGame()
   finishLevel(g)
   tick(g,500)
@@ -165,7 +165,7 @@ test('Neustart bricht den Levelwechsel ab', () => {
   assert.equal(progress(g.field),0)
 })
 
-test('Eingaben zwischen Frames gelten erst ab ihrem Zeitstempel', () => {
+test('Input between frames takes effect only at its timestamp', () => {
   const g = createGame()
   command(g,'down',0)
   command(g,'right',110)
@@ -173,7 +173,7 @@ test('Eingaben zwischen Frames gelten erst ab ihrem Zeitstempel', () => {
   assert.deepEqual(position(g.player),[121,9])
 })
 
-test('Bei deaktivierter Kollision folgt die Spur auch beim Kreuzen dem Weg', () => {
+test('With self-collision disabled, the trail follows Pip through crossings', () => {
   const g = createGame()
   fixedMines(g,20)
   g.settings.selfCollision = false
@@ -186,7 +186,7 @@ test('Bei deaktivierter Kollision folgt die Spur auch beim Kreuzen dem Weg', () 
   assert.equal(new Set(ids).size,ids.length)
 })
 
-test('Gerader Schnitt unabhängig vom Bildtakt', () => {
+test('A straight cut produces the same result at different frame rates', () => {
   for (const dt of [1,20,100,2700]) {
     const g = createGame()
     fixedMines(g,20)
@@ -202,7 +202,7 @@ test('Gerader Schnitt unabhängig vom Bildtakt', () => {
   }
 })
 
-test('Umkehr und Selbstkontakt im langen Frame', () => {
+test('Reversals and self-collisions are handled during long frames', () => {
   for (const enabled of [true,false]) {
     const g = createGame()
     fixedMines(g,20)
@@ -223,7 +223,7 @@ test('Umkehr und Selbstkontakt im langen Frame', () => {
   }
 })
 
-test('Pause, Lebensverlust, Game Over und Neustart',()=>{
+test('Pause, life loss, game over and restart',()=>{
   const g=createGame()
   g.settings.frozen=true
   g.mines=[{x:120,y:20,sx:1,sy:1}]
@@ -246,7 +246,7 @@ test('Pause, Lebensverlust, Game Over und Neustart',()=>{
   assert.equal(g.player.y,6)
 })
 
-test('Neustart während des Trefferblitzes verwirft den Treffer',()=>{
+test('Restarting during a hit effect clears the hit',()=>{
   const g=createGame()
   fixedMines(g,120)
   move(g,'down',850)
@@ -258,7 +258,7 @@ test('Neustart während des Trefferblitzes verwirft den Treffer',()=>{
   assert.equal(g.trail.length,0)
 })
 
-test('Winkelschnitt ohne Teilung und Neustart', () => {
+test('An angled cut without a split captures only the trail; restart clears it', () => {
   const g = createGame()
   fixedMines(g,20)
   move(g,'down',100)

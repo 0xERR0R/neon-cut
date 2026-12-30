@@ -1,64 +1,64 @@
-# Pip – Phase 1: Bewegung und Flächenschnitt
+# Pip – Phase 1: Movement and territory capture
 
-## Ziel
+## Goal
 
-Im Browser lässt sich der kleine Roboter Pip mit kurzen Tastendrücken flüssig steuern. Der Spieler kann in mehreren Schnitten zusammenhängende Flächen aufdecken und während der Mosaikanimation sofort weiterspielen. Phase 1 dient dazu, Steuerung, Tempo und Lesbarkeit auszuprobieren. Gegner, Leben, Punkte, Level und die Veröffentlichung per GitHub Actions folgen später.
+Players guide Pip, a small robot, with short key presses in a browser. They can capture connected areas in a series of cuts and keep playing while the mosaic animates. Phase 1 focuses on controls, speed and readability. Enemies, lives, scoring, levels and deployment through GitHub Actions come later.
 
-## Feld und Bewegung
+## Field and movement
 
-- Das rechteckige Spielfeld hat ein Seitenverhältnis von 2:1. Auf 240 × 120 logischen Zellen liegen 60 × 30 sichtbare Fliesen zu je 4 × 4 Zellen. Als Startwert ist der aufgedeckte Rand zwei Fliesen breit. Das Innere ist unbekannt.
-- Pip steht anfangs oben mittig im Randstreifen, Blick nach unten. Bei nullbasierter Zählung startet er auf Zelle (120, 4). Für Kollisionen zählt seine logische Zelle, nicht die Ausdehnung der Grafik.
-- Ein Pfeiltastendruck setzt die Richtung bis zur nächsten gültigen Eingabe oder bis zum äußeren Spielfeldrand. Loslassen ändert nichts. Pip läuft nach einem Schnitt auch auf aufgedecktem Gebiet weiter. Er dreht sich in Bewegungsrichtung. Keine Diagonalen, Beschleunigung oder automatische Kurvenfahrt.
-- Beim Start aus dem Stand reagiert Pip sofort. Unterwegs übernimmt er die letzte gültige Eingabe am nächsten Zellmittelpunkt. Eine direkte Umkehr während eines offenen Schnitts wird ignoriert. Auf aufgedecktem Gebiet ist sie erlaubt.
-- Standardtempo: 40 Zellen pro Sekunde, entsprechend 6 s pro Feldbreite bzw. 3 s pro Feldhöhe. Ein Zellschritt dauert 25 ms. Die Simulation verarbeitet jede durchlaufene Zelle der Reihe nach, auch bei niedriger Bildrate. Der Renderer interpoliert entlang des aktuellen Wegsegments anhand der verstrichenen Zeit. Er schneidet keine Kurven ab.
+- The rectangular field has a 2:1 aspect ratio. Its 240 × 120 logical cells form 60 × 30 visible tiles, each 4 × 4 cells. Initially, only a two-tile border is revealed. The interior is hidden.
+- Pip starts at the top center of the border, facing down. The starting cell is (120, 4) using zero-based coordinates. Collisions use Pip's logical cell rather than the size of the artwork.
+- An arrow key sets the direction until the next valid command or the outer edge. Releasing the key has no effect. Pip keeps moving across revealed territory after a cut and faces the direction of travel. There is no diagonal movement, acceleration, braking or automatic turning.
+- Pip reacts immediately from rest. In motion, the last valid command takes effect at the next cell center. Direct reversals are ignored during an open cut and allowed on revealed territory.
+- Default speed: 40 cells per second, equivalent to 6 seconds per field width or 3 seconds per field height. One cell takes 25 ms. The simulation processes every crossed cell in order, even at low frame rates. The renderer interpolates along the current segment using elapsed time without cutting corners.
 
-## Schnitt und Fortschritt
+## Cuts and progress
 
-Jede Zelle ist `HIDDEN`, `REVEALED` oder `TRAIL`. Beim Übergang von `REVEALED` zu `HIDDEN` merkt sich das Spiel die letzte sichere Zelle und das betroffene unbekannte Gebiet. Jede betretene unbekannte Zelle wird Teil der goldenen Spur.
+Each cell is `HIDDEN`, `REVEALED` or `TRAIL`. When Pip moves from `REVEALED` to `HIDDEN`, the game records the last safe cell and the affected hidden region. Each hidden cell Pip enters becomes part of the gold trail.
 
-1. Betritt Pip eine eigene Spurzelle, wird die offene Spur wieder unbekannt. Pip kehrt ohne Gleitbewegung zur letzten sicheren Zelle vor dem Schnitt zurück und wartet dort auf eine Eingabe. Früher eroberte Flächen bleiben erhalten.
-2. Erreicht Pip eine aufgedeckte Zelle, wird die Spur dauerhaft aufgedeckt. Ein iterativer Flood-Fill ermittelt die Restflächen des betroffenen Gebiets. Nur gemeinsame Kanten verbinden Zellen; diagonale Berührung genügt nicht.
-3. Die größte Restfläche bleibt unbekannt, alle kleineren werden aufgedeckt. Bei Gleichstand bleibt die Fläche unbekannt, deren erste Zelle beim zeilenweisen Lesen von oben links zuerst erscheint. Entsteht keine Teilung, zählt nur die Spur. Bereits getrennte andere Gebiete bleiben unberührt.
-4. Der Fortschritt zeigt den Anteil dauerhaft aufgedeckter Zellen am ursprünglich unbekannten Inneren, beginnend bei 0,0 %. Rand und offene Spur zählen nicht. Nach dem Schnitt aktualisieren sich Feld und Prozentwert sofort. Bei 100 % bleibt das Feld bis zum Neustart begehbar.
+1. If Pip hits the open trail, its cells become hidden again. Pip returns instantly to the last safe cell before the cut and waits for input. Previously captured areas remain intact.
+2. When Pip reaches a revealed cell, the trail becomes permanent. An iterative flood fill finds the remaining regions within the area being cut. Only shared edges connect cells; diagonal contact does not count.
+3. Keep the largest remaining region hidden and reveal the others. In a tie, keep the region whose first cell appears earliest in row-major order from the top left. If the cut does not split the region, capture only the trail. Leave previously isolated regions alone.
+4. Progress starts at 0.0% and measures the permanently revealed share of the originally hidden interior. Exclude the border and open trail. Update the field and percentage immediately after a cut. At 100%, Pip can keep moving until restart.
 
-Die Auswahl der aufzudeckenden Restflächen ist von der Gebietssuche getrennt. Ab Phase 2 sollen nur Teilflächen ohne innere Gegner aufgedeckt werden. Das Zellmodell erlaubt auch spätere Rückeroberungen.
+Region discovery and capture rules are separate. In phase 2, capture will depend on whether a region contains an interior enemy. The cell model also supports future enemies that reclaim territory.
 
-## Darstellung
+## Presentation
 
-Das Feld nutzt möglichst viel Platz im Fenster, behält beim Skalieren die Proportionen und berücksichtigt die Pixeldichte des Displays. Die Arcade-Oberfläche zeigt oben links einen Neon-Schriftzug, rechts Fortschrittsbalken und Prozentwert, darunter das leuchtend umrahmte Feld und kurze Tastenhinweise.
+Scale the field to fit the window while preserving its proportions and accounting for display pixel density. The arcade interface has a neon title at the top left, a progress bar and percentage at the top right, a glowing frame and short keyboard hints below the field.
 
-Auf dunkelblauem Grund mit dezentem Punktraster heben sich blau-türkise Fliesen, leuchtende Grenzlinien und die goldene Spur ab. Pip hat ein weißes Gehäuse, türkise Augen und eine goldene Antenne. Beim Fahren reicht die Spur bis zu seiner interpolierten Position.
+Blue and turquoise tiles, glowing boundaries and a gold trail stand out against a dark blue dotted background. Pip has a white shell, turquoise eyes and a gold antenna. The trail extends to Pip's interpolated position.
 
-Neue Fliesen wachsen in zufälliger Reihenfolge aus ihrer Mitte. Einschließlich der versetzten Starts dauert ein Mosaik insgesamt 400 ms. Die Darstellung beschränkt sich auf die neu gewonnenen Teile jeder Fliese: Ein Schnitt mitten durch eine Fliese bleibt zellgenau sichtbar. Bereits sichtbare Teile bleiben stehen. Weitere Schnitte können während des Effekts beginnen und eigene Animationen auslösen. Effekte ändern keine Spielregeln.
+New tiles grow from their centers in random order. The entire mosaic takes 400 ms, including staggered starts. Clip the animation to newly captured parts of each tile. A cut through a tile must remain accurate to the cell, and already visible parts must stay in place. New cuts can start and animate independently during the effect. Visual effects never change game rules.
 
-## Bedienung und Debug-Menü
+## Controls and debug panel
 
-- `P` pausiert Bewegung und Effekte oder setzt sie fort. Ein ausgeblendeter Tab pausiert automatisch. Nach der Rückkehr setzt erst `P` das Spiel fort, ohne verstrichene Hintergrundzeit nachzuholen.
-- `R` setzt Feld, Fortschritt, Pip, Eingaben und Effekte auf den Startzustand zurück. Debug-Einstellungen bleiben für die Sitzung erhalten.
-- `D` öffnet und schließt ein halbtransparentes Menü. Es zeigt FPS und Tempo, erlaubt Tempoänderungen sowie das Einblenden des logischen Rasters und das Abschalten der Selbstkollision. `+` und `−` ändern das Tempo ebenfalls. Einstellungen wirken bei geschlossenem Menü weiter. Eine sichtbare Markierung kennzeichnet geänderte Spielregeln.
-- Ohne Selbstkollision kann Pip die Spur kreuzen. Eine erneut betretene Spurzelle bleibt `TRAIL`. Erst auf `REVEALED` endet der Schnitt. Die Umkehrregel bleibt aktiv.
-- Mit den Gegnern folgen separate Schalter für Kontakte mit Pip und mit der Spur, das Einfrieren der Gegner sowie Einstellungen für Gegnertyp und Tempo.
+- `P` pauses or resumes movement and effects. Hiding the tab pauses the game. On return, press `P` to resume without catching up on background time.
+- `R` resets the field, progress, Pip, inputs and effects. Debug settings persist for the session.
+- `D` toggles a translucent menu with FPS, speed, a logical grid overlay and a self-collision switch. `+` and `−` also change speed. Settings remain active when the menu closes. A visible indicator flags modified rules.
+- With self-collision off, Pip may cross the trail. Revisiting a trail cell keeps it in `TRAIL`. Only reaching `REVEALED` ends the cut. The reversal rule still applies.
+- Enemy support will add independent switches for contact with Pip and the trail, freezing enemies, enemy types and speed.
 
-## Technischer Aufbau
+## Architecture
 
-Statische `index.html`, `style.css` und native ES-Module unter `js/` mit relativen Pfaden für GitHub Pages. Lokaler Start über einen einfachen HTTP-Server. Keine externen Laufzeitabhängigkeiten und kein Build-Schritt. Canvas 2D zeichnet das Feld, HTML und CSS bilden Anzeigen und Menü.
+Use a static `index.html`, `style.css` and native ES modules under `js/` with relative paths for GitHub Pages. Run locally with a simple HTTP server. No external runtime dependencies or build step. Canvas 2D draws the field; HTML and CSS provide the displays and menu.
 
-| Modul | Aufgabe |
+| Module | Responsibility |
 | --- | --- |
-| `main.js` | Initialisierung, Uhr und `requestAnimationFrame` |
-| `config.js` | Rastermaße, Tempo, Farben und Effektdauer |
-| `input.js` | Tasten in Spielbefehle übersetzen, Scrollen durch Spieltasten verhindern |
-| `game.js` | Befehle verarbeiten, Spielzustand, Schnittablauf, Pause und Neustart koordinieren |
-| `player.js` | Richtung, Zellschritte und aktuelle Position berechnen |
-| `field.js` | Zellzustände, Spur, Gebietssuche, Flächenauswahl und Fortschritt verwalten |
-| `effects.js` | Neu aufgedeckte Zellen nach Fliesen gruppieren und Animationen zeitlich steuern |
-| `renderer.js` | Feld, Effekte und Pip aus dem Spielzustand zeichnen |
-| `debug.js` | Messwerte anzeigen und Debug-Befehle auslösen |
+| `main.js` | Initialization, clock and `requestAnimationFrame` |
+| `config.js` | Grid dimensions, speed, colors and effect duration |
+| `input.js` | Map keys to game commands and prevent game keys from scrolling the page |
+| `game.js` | Process commands and coordinate game state, cuts, pause and restart |
+| `player.js` | Calculate direction, cell steps and current position |
+| `field.js` | Manage cell states, trails, region discovery, capture and progress |
+| `effects.js` | Group newly captured cells by tile and time the animations |
+| `renderer.js` | Draw the field, effects and Pip from game state |
+| `debug.js` | Display metrics and issue debug commands |
 
-Spiellogik und Gebietssuche laufen unabhängig von Canvas und DOM. Der Renderer liest den Zustand, ohne ihn zu verändern. Bei Größenänderungen wird nur die Darstellung neu berechnet.
+Game logic and region discovery run independently of Canvas and the DOM. Rendering reads game state without modifying it. Resizing affects only presentation.
 
-## Abnahme für Phase 1
+## Phase 1 acceptance checks
 
-**Automatisiert unter `tests/`:** Gleich lange Zeitintervalle mit unterschiedlichen Bildraten ergeben dieselbe logische Position. Testfälle prüfen Randstopp, Abbiegen, Umkehrverbot, Selbstkollision mit und ohne Debug-Schalter, Rücksetzen, gerade und gewinkelte Schnitte, Gleichstand, diagonale Berührung, Schnitte ohne Teilung, isolierte Gebiete und korrekte Prozentwerte.
+**Automated tests under `tests/`:** Equal elapsed time produces the same logical position at different frame rates. Cover edge stops, turning, blocked reversals, self-collision with and without the debug switch, resets, straight and angled cuts, ties, diagonal contact, cuts without a split, isolated regions and percentages.
 
-**Im Browser:** Pfeiltaste kurz antippen und loslassen, bei mehreren Geschwindigkeiten abbiegen und auf sichtbare Sprünge prüfen. Während des 400-ms-Mosaiks direkt den nächsten Schnitt beginnen. Einen Schnitt durch eine Teilfliese prüfen. Fenster skalieren, Tab wechseln, pausieren und während eines Schnitts neu starten. Debug-Menü schließen und die weiter aktiven Einstellungen prüfen.
+**Browser:** Tap and release an arrow key. Turn at several speeds and look for visible jumps. Start another cut during the 400 ms mosaic. Cut through part of a tile. Resize, switch tabs, pause and restart during a cut. Close the debug menu and verify that the settings still apply.
