@@ -14,11 +14,22 @@ const panel = document.querySelector('#panel')
 const updateDebug = bindDebug(game)
 let frames = 0, sampledAt = performance.now(), fps = 0
 document.querySelector('#goal').textContent = `${LEVEL_GOAL} %`
-let previousState, previousLevel
+let previousState, previousLevel, previousLives
 
 function updateMessage() {
   const complete = game.completedAt !== null && !game.captures.length
-  const state = game.paused ? 'paused' : complete ? 'complete' : game.started ? 'playing' : 'ready'
+  if (previousLives !== game.lives) {
+    const lives = document.querySelector('#lives')
+    lives.setAttribute('aria-label',`${game.lives} Leben`)
+    lives.replaceChildren(...Array.from({length:game.lives},()=>{
+      const icon = new Image()
+      icon.src = './pip.svg'
+      icon.alt = ''
+      return icon
+    }))
+    previousLives = game.lives
+  }
+  const state = game.gameOver ? 'over' : game.paused ? 'paused' : complete ? 'complete' : game.started ? 'playing' : 'ready'
   if (state === previousState && game.level === previousLevel) return
   previousState = state
   previousLevel = game.level
@@ -27,7 +38,10 @@ function updateMessage() {
   document.querySelector('#pause span').textContent = game.paused ? 'Weiter' : 'Pause'
   const headline = document.querySelector('#headline')
   const hint = document.querySelector('#hint')
-  if (game.paused) {
+  if (game.gameOver) {
+    headline.textContent = 'Game Over'
+    hint.textContent = `Level ${game.level} · R für Neustart`
+  } else if (game.paused) {
     headline.textContent = 'Pause'
     hint.textContent = 'P zum Fortsetzen'
   } else if (complete) {
@@ -54,6 +68,7 @@ function send(action) {
 }
 bindInput(send)
 updateDebug(fps)
+updateMessage()
 render(canvas,game)
 
 function frame(now) {

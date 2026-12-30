@@ -1,12 +1,51 @@
-import { WIDTH, HEIGHT, TILE, colors } from './config.js'
+import { WIDTH, HEIGHT, TILE, colors, MINE_RADIUS, PIP_RADIUS } from './config.js'
 import { REVEALED } from './field.js'
 import { position } from './player.js'
-import { mosaic, scale } from './effects.js'
+import { drawBurst, mosaic, scale } from './effects.js'
 
 const backgrounds = new WeakMap()
 const animations = new WeakMap()
 const xOf = id => id % WIDTH
 const yOf = id => Math.floor(id / WIDTH)
+
+let mineSprite
+function drawMines(ctx,game) {
+  const size = Math.ceil(ctx.canvas.width / WIDTH * TILE * 2)
+  if (mineSprite?.width !== size) {
+    mineSprite = document.createElement('canvas')
+    mineSprite.width = mineSprite.height = size
+    const s = mineSprite.getContext('2d')
+    s.translate(size/2,size/2)
+    s.scale(size/40,size/40)
+    const glow = s.createRadialGradient(0,0,4,0,0,16)
+    glow.addColorStop(0,'#ff3344bb')
+    glow.addColorStop(1,'#ff334400')
+    s.fillStyle = glow
+    s.fillRect(-16,-16,32,32)
+    s.fillStyle = '#ff8999'
+    for (let i=0;i<8;i++) {
+      s.beginPath()
+      s.moveTo(-2.2,-6)
+      s.lineTo(0,-10)
+      s.lineTo(2.2,-6)
+      s.fill()
+      s.rotate(Math.PI/4)
+    }
+    for (const [radius,color] of [[7.2,'#ff5269'],[4.4,'#741332'],[2.5,'#fff5cd']]) {
+      s.beginPath()
+      s.arc(0,0,radius,0,2*Math.PI)
+      s.fillStyle = color
+      s.fill()
+    }
+  }
+  for (const m of game.mines) {
+    ctx.save()
+    ctx.translate(m.x+.5,m.y+.5)
+    ctx.rotate(game.timeMs*.0009)
+    ctx.drawImage(mineSprite,-TILE,-TILE,2*TILE,2*TILE)
+    ctx.restore()
+  }
+}
 
 function tile(ctx, x, y, size) {
   const width = (TILE - .42) * size
@@ -162,7 +201,7 @@ export function render(canvas, game) {
     ctx.moveTo(xOf(game.safe)+.5,yOf(game.safe)+.5)
     for (const id of game.trail) ctx.lineTo(xOf(id)+.5,yOf(id)+.5)
     ctx.lineTo(x,y)
-    ctx.strokeStyle = colors.trail
+    ctx.strokeStyle = game.hitAt === null ? colors.trail : '#ff3458'
     ctx.lineWidth = TILE / 2
     ctx.globalAlpha = .15
     ctx.stroke()
@@ -171,5 +210,22 @@ export function render(canvas, game) {
     ctx.stroke()
     ctx.restore()
   }
-  robot(ctx,x,y,game.player.pending ?? game.player.facing)
+  drawMines(ctx,game)
+  const showPip = game.hitAt === null && !game.gameOver
+  if (showPip) robot(ctx,x,y,game.player.pending ?? game.player.facing)
+  if (game.settings.showHitboxes) {
+    ctx.beginPath()
+    for (const m of game.mines) {
+      ctx.moveTo(m.x+.5+MINE_RADIUS,m.y+.5)
+      ctx.arc(m.x+.5,m.y+.5,MINE_RADIUS,0,Math.PI*2)
+    }
+    if (showPip) {
+      ctx.moveTo(x+PIP_RADIUS,y)
+      ctx.arc(x,y,PIP_RADIUS,0,Math.PI*2)
+    }
+    ctx.lineWidth = .3
+    ctx.strokeStyle = '#83ff50'
+    ctx.stroke()
+  }
+  for (const b of game.bursts) drawBurst(ctx,b,game.timeMs)
 }

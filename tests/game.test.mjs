@@ -9,7 +9,119 @@ function move(g, dir, ms) {
   tick(g, ms)
 }
 
+function fixedMines(g, ...xs) {
+  g.settings.frozen = true
+  g.mines = xs.map(x=>({x,y:40,sx:1,sy:1}))
+}
+
+test('Beim Schließen auf der Spur entscheidet die letzte durchflogene Zelle unabhängig vom Bildtakt',()=>{
+  for (const ms of [25,1]) {
+    const g=createGame()
+    Object.assign(g.settings,{playerCollision:false,trailCollision:false,mineSpeed:48*Math.SQRT2})
+    g.mines=[]
+    move(g,'down',900)
+    move(g,'right',750)
+    move(g,'down',1750)
+    g.mines=[{x:118.9,y:37.6,sx:1,sy:1}]
+    for(let i=0;i<50;i+=ms) tick(g,ms)
+    assert.equal(g.captures[0].ids.length,13912)
+    assert.deepEqual([g.mines[0].x,g.mines[0].y],[122,38])
+  }
+})
+
+test('Verbraucht die Spur den letzten freien Streifen, verschwindet nur die dortige Mine',()=>{
+  const g=createGame()
+  fixedMines(g,9,190)
+  Object.assign(g.settings,{minTiles:0,playerCollision:false,trailCollision:false})
+  move(g,'left',2775)
+  move(g,'down',2700)
+  move(g,'left',25)
+  move(g,'up',2625)
+  assert.deepEqual(g.mines.map(m=>m.x),[190])
+  assert.equal(g.bursts[0].kind,'mine')
+})
+
+test('Spurkontakt bleibt bei geschütztem Pip aktiv; unbegrenzte Leben verhindern nur den Abzug',()=>{
+  const g=createGame()
+  Object.assign(g.settings,{frozen:true,playerCollision:false,infiniteLives:true})
+  g.mines=[{x:120,y:20,sx:1,sy:1}]
+  move(g,'down',500)
+  assert.notEqual(g.hitAt,null)
+  assert.equal(g.lives,3)
+  Object.assign(g.settings,{mineCount:4,trailCollision:false})
+  command(g,'restart')
+  assert.equal(g.mines.length,4)
+  g.mines=[{x:120,y:20,sx:1,sy:1}]
+  move(g,'down',500)
+  assert.equal(g.hitAt,null)
+  assert.equal(g.player.y,24)
+})
+
+test('Zwei Minen kreuzen einander ohne Ablenkung, Einfrieren stoppt nur die Minen',()=>{
+  const g=createGame()
+  g.mines=[{x:40,y:40,sx:1,sy:1},{x:50,y:40,sx:-1,sy:1}]
+  g.settings.mineSpeed=10*Math.SQRT2
+  move(g,'right',1000)
+  assert.ok(Math.abs(g.mines[0].x-50)<1e-6 && Math.abs(g.mines[1].x-40)<1e-6)
+  g.settings.frozen=true
+  const before=structuredClone(g.mines)
+  tick(g,500)
+  assert.deepEqual(g.mines.map(m=>m.x),before.map(m=>m.x))
+  assert.equal(g.player.x,180)
+})
+
+test('Kurz vor dem ersten Spurfeld vorgemerkte Umkehr bleibt gesperrt',()=>{
+  const g=createGame()
+  fixedMines(g,20)
+  move(g,'down',90)
+  move(g,'up',35)
+  assert.deepEqual(position(g.player),[120,9])
+})
+
+test('Kontakt beim ersten offenen Spurfeld zählt sofort',()=>{
+  const g=createGame()
+  g.settings.frozen=true
+  g.mines=[{x:120,y:10,sx:1,sy:1}]
+  move(g,'down',100)
+  assert.equal(g.lives,2)
+})
+
+test('Doppelkontakt im Abschlussmoment verhindert den Schnitt',()=>{
+  const g=createGame()
+  g.mines=[]
+  move(g,'down',2675)
+  g.settings.mineSpeed=20*Math.SQRT2
+  g.mines=[40,60].map(y=>({x:117.6,y,sx:1,sy:1}))
+  tick(g,25)
+  assert.equal(g.lives,2)
+  assert.equal(progress(g.field),0)
+  assert.ok(Math.abs(g.hitAt-2700)<1e-6)
+})
+
+test('Start wartet und beide Seiten bleiben bei Besetzung verdeckt',()=>{
+  const g=createGame(), initial=structuredClone(g.mines)
+  tick(g,1000)
+  assert.deepEqual(g.mines,initial)
+  fixedMines(g,30,190)
+  move(g,'down',2700)
+  assert.equal(g.captures[0].ids.length,104)
+})
+
+test('Die fliegende Mine trifft die Spur unabhängig von der Bildrate',()=>{
+  for (const ms of [25,1500]) {
+    const g=createGame()
+    g.settings.mineSpeed=20*Math.SQRT2
+    g.mines=[{x:91.9,y:48,sx:1,sy:-1}]
+    command(g,'down')
+    for(let t=0;t<1500;t+=ms) tick(g,ms)
+    assert.ok(Math.abs(g.hitAt-1310)<1e-6)
+    assert.ok(Math.abs(g.mines[0].x-118.1)<1e-6)
+    assert.equal(g.lives,2)
+  }
+})
+
 function finishLevel(g) {
+  fixedMines(g,20)
   // Halve the remaining area three times: 50%, 75%, 87.5%.
   move(g,'down',2700)
   move(g,'left',1400)
@@ -23,7 +135,7 @@ function finishLevel(g) {
 test('Ab 80 % endet der Schnitt, dann startet das nächste Level auf leerem Feld', () => {
   const g = createGame()
   g.settings.grid = true
-  for (const level of [1,2]) {
+  for (const level of [1,2,3]) {
     finishLevel(g)
     move(g,'left',400)
     assert.deepEqual(position(g.player),[36,112])
@@ -35,6 +147,7 @@ test('Ab 80 % endet der Schnitt, dann startet das nächste Level auf leerem Feld
     command(g,'pause')
     tick(g,1500)
     assert.equal(g.level,level+1)
+    assert.equal(g.lives,[4,5,5][level-1])
     assert.equal(progress(g.field),0)
     assert.equal(g.settings.grid,true)
     assert.deepEqual(position(g.player),[120,4])
@@ -62,6 +175,7 @@ test('Eingaben zwischen Frames gelten erst ab ihrem Zeitstempel', () => {
 
 test('Bei deaktivierter Kollision folgt die Spur auch beim Kreuzen dem Weg', () => {
   const g = createGame()
+  fixedMines(g,20)
   g.settings.selfCollision = false
   for (const [dir,ms] of [['down',600],['right',250],['up',250],['left',250],['up',150],['left',250]]) move(g,dir,ms)
   for (let i=1; i<g.trail.length; i++) {
@@ -75,6 +189,7 @@ test('Bei deaktivierter Kollision folgt die Spur auch beim Kreuzen dem Weg', () 
 test('Gerader Schnitt unabhängig vom Bildtakt', () => {
   for (const dt of [1,20,100,2700]) {
     const g = createGame()
+    fixedMines(g,20)
     command(g, 'down')
     for (let t=0; t<2700; t+=dt) tick(g,dt)
     assert.deepEqual(position(g.player), [120,112])
@@ -90,6 +205,7 @@ test('Gerader Schnitt unabhängig vom Bildtakt', () => {
 test('Umkehr und Selbstkontakt im langen Frame', () => {
   for (const enabled of [true,false]) {
     const g = createGame()
+    fixedMines(g,20)
     g.settings.selfCollision = enabled
     move(g,'down',200)
     move(g,'up',25)
@@ -97,14 +213,54 @@ test('Umkehr und Selbstkontakt im langen Frame', () => {
     move(g,'right',75)
     move(g,'up',50)
     move(g,'left',150)
-    assert.deepEqual(position(g.player), enabled ? [120,7] : [117,11])
-    assert.equal(g.trail.length===0,enabled)
+    assert.equal(g.lives,enabled ? 2 : 3)
+    if (enabled) {
+      tick(g,400)
+      assert.deepEqual(position(g.player),[120,7])
+      assert.equal(g.trail.length,0)
+    } else assert.deepEqual(position(g.player),[117,11])
     assert.equal(progress(g.field),0)
   }
 })
 
+test('Pause, Lebensverlust, Game Over und Neustart',()=>{
+  const g=createGame()
+  g.settings.frozen=true
+  g.mines=[{x:120,y:20,sx:1,sy:1}]
+  for(const left of [2,1,0]) {
+    move(g,'down',350)
+    assert.equal(g.lives,left)
+    command(g,'hide')
+    tick(g,2000)
+    assert.notEqual(g.hitAt,null)
+    command(g,'pause')
+    command(g,'left')
+    tick(g,400)
+    assert.equal(g.gameOver,left===0)
+    if(left) assert.deepEqual(position(g.player),[120,7])
+  }
+  command(g,'restart')
+  assert.equal(g.lives,3)
+  assert.equal(g.gameOver,false)
+  move(g,'down',50)
+  assert.equal(g.player.y,6)
+})
+
+test('Neustart während des Trefferblitzes verwirft den Treffer',()=>{
+  const g=createGame()
+  fixedMines(g,120)
+  move(g,'down',850)
+  assert.equal(g.bursts.length,1)
+  command(g,'restart')
+  tick(g,500)
+  assert.equal(g.lives,3)
+  assert.equal(g.bursts.length,0)
+  assert.equal(g.trail.length,0)
+})
+
 test('Winkelschnitt ohne Teilung und Neustart', () => {
   const g = createGame()
+  fixedMines(g,20)
   move(g,'down',100)
   move(g,'right',100)
   move(g,'up',25)

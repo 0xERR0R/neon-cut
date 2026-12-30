@@ -1,14 +1,27 @@
-import { WIDTH, SPEED, MOSAIC_MS, LEVEL_GOAL, LEVEL_MESSAGE_MS } from './config.js'
-import { HIDDEN, REVEALED, TRAIL, createField, groups, claim, progress } from './field.js'
-import { createPlayer, turn, advance } from './player.js'
+import { WIDTH, SPEED, MOSAIC_MS, LEVEL_GOAL, LEVEL_MESSAGE_MS, MINE_RADIUS, PIP_RADIUS, TRAIL_RADIUS, BURST_MS, MAX_LIVES } from './config.js'
+import { HIDDEN, REVEALED, TRAIL, createField, groups, resolveParts, progress } from './field.js'
+import { createPlayer, turn, advance, position } from './player.js'
+import { spawnMines, flight, assignMines, mineCell, fitMine, rememberSide } from './enemies.js'
+import { levelRules } from './levels.js'
+import { circleHit, trailHit } from './collision.js'
 
-export function createGame() {
+function newLevel(level, lives, settings, random) {
+  const player = createPlayer()
+  const count = settings.mineCount ?? levelRules(level).count
   return {
-    level: 1, started: false, completedAt: null,
-    field: createField(), player: createPlayer(), paused: false, timeMs: 0,
-    trail: [], captures: [], region: [], safe: 0,
-    settings: { speed: SPEED, grid: false, selfCollision: true }
+    level, lives, settings, random, started: false, completedAt: null,
+    field: createField(), player, paused: false, timeMs: 0,
+    trail: [], path: [], captures: [], region: [], safe: 0,
+    mines: spawnMines(count,player,random), hitAt: null, gameOver: false, bursts: []
   }
+}
+
+export function createGame(random = Math.random) {
+  return newLevel(1,3,{
+    speed: SPEED, grid: false, selfCollision: true,
+    mineCount: null, mineSpeed: null, minTiles: 16, frozen: false,
+    playerCollision: true, trailCollision: true, infiniteLives: false, showHitboxes: false
+  },random)
 }
 
 export function sync(g, now) {
@@ -18,10 +31,11 @@ export function sync(g, now) {
 
 export function command(g, action, now) {
   if (now !== undefined) sync(g, now)
-  if (action === 'restart') Object.assign(g, createGame(), { settings: g.settings })
+  if (action === 'restart') Object.assign(g, newLevel(1,3,g.settings,g.random))
+  else if (g.gameOver) return
   else if (action === 'hide') g.paused = true
   else if (action === 'pause') g.paused = !g.paused
-  else if (!g.paused && g.completedAt === null) {
+  else if (!g.paused && g.completedAt === null && g.hitAt === null) {
     g.started = true
     turn(g.player, action, g.trail.length > 0)
   }
@@ -33,13 +47,56 @@ function closeCut(g, at) {
   for (const id of g.region) {
     if (!seen[id] && g.field.cells[id] === HIDDEN) parts.push(groups(g.field, id, seen))
   }
-  const ids = [...new Set(g.trail), ...claim(parts)]
+  const occupants = assignMines(parts,g.mines,g.trail)
+  const result = resolveParts(parts,occupants,g.settings.minTiles)
+  if (!parts.length) {
+    // No adjacent cell survives when the trail fills an entire narrow pocket.
+    for (const m of g.mines) if (g.field.cells[mineCell(m)] === TRAIL) result.eliminated.push(m)
+  }
+  const ids = [...new Set(g.trail), ...result.ids]
   for (const id of ids) g.field.cells[id] = REVEALED
+  for (const {x,y} of result.eliminated) g.bursts.push({x,y,at,kind:'mine'})
+  g.mines = g.mines.filter(m => !result.eliminated.includes(m))
+  occupants.forEach((list,i) => {
+    for (const mine of list) if (g.mines.includes(mine)) fitMine(g.field,mine,parts[i])
+  })
   // A new list invalidates the cached terrain, even if an entire effect
   // starts and ends between two frames.
   g.captures = [...g.captures, { ids, at }]
   g.trail = []
+  g.path = []
   g.region = []
+}
+
+function hit(g, at) {
+  const [x,y] = position(g.player)
+  g.bursts.push({x,y,at,kind:'pip'})
+  g.hitAt = at
+  g.player.moving = false
+  g.player.pending = null
+  if (!g.settings.infiniteLives) g.lives--
+}
+
+function finishHit(g) {
+  for (const id of g.trail) g.field.cells[id] = HIDDEN
+  g.trail = []
+  g.region = []
+  g.path = []
+  g.hitAt = null
+  g.started = false
+  g.gameOver = g.lives === 0
+  const [x,y] = point(g.safe)
+  Object.assign(g.player,{x,y,fraction:0})
+}
+
+const point = id => [id%WIDTH,Math.floor(id/WIDTH)]
+
+// Store only the corners for swept collisions, but keep the exact cell trail for cuts.
+function extendPath(path,id) {
+  const [x,y] = point(id)
+  const a = path.at(-2), b = path.at(-1)
+  if (a && ((a[0]===x && b[0]===x) || (a[1]===y && b[1]===y))) path.pop()
+  path.push([x,y])
 }
 
 function enter(g, id, previous, at) {
@@ -47,20 +104,13 @@ function enter(g, id, previous, at) {
   if (cells[id] === HIDDEN) {
     if (!g.trail.length) {
       g.safe = previous
+      g.path = [point(previous)]
       g.region = groups(g.field, id)
-      // Recheck reversal at the transition from the border into a cut.
-      const pending = g.player.pending
-      g.player.pending = null
-      if (pending) turn(g.player, pending, true)
     }
     cells[id] = TRAIL
     g.trail.push(id)
   } else if (cells[id] === TRAIL && g.settings.selfCollision) {
-    for (const i of g.trail) cells[i] = HIDDEN
-    g.trail = []
-    g.region = []
-    g.player.x = g.safe % WIDTH
-    g.player.y = Math.floor(g.safe / WIDTH)
+    hit(g,at)
     return false
   } else if (cells[id] === TRAIL) {
     g.trail.push(id)
@@ -68,26 +118,85 @@ function enter(g, id, previous, at) {
     closeCut(g, at)
     if (progress(g.field) >= LEVEL_GOAL) {
       g.completedAt = at
+      g.player.moving = false
+      g.lives = Math.min(MAX_LIVES,g.lives+1)
       return false
     }
   }
+  if (g.trail.length) extendPath(g.path,id)
   return true
 }
 
-export function tick(g, ms) {
-  if (g.paused) return
-  g.timeMs += ms
+function firstContact(g,segments,start,end,ms) {
+  const pip = t => start.map((value,i) => value+(end[i]-value)*t/ms)
+  for (const {from,to,t0,t1} of segments) {
+    const p0 = pip(t0), p1 = pip(t1)
+    let t = Infinity
+    if (g.settings.playerCollision) t = circleHit(from,to,p0,p1,MINE_RADIUS+PIP_RADIUS)
+    if (g.settings.trailCollision) {
+      const r = MINE_RADIUS+TRAIL_RADIUS
+      for (let i=1;i<g.path.length;i++) {
+        t = Math.min(t,trailHit(from,to,g.path[i-1],g.path[i],r))
+      }
+      t = Math.min(t,trailHit(from,to,g.path.at(-1),p0,r,p1))
+    }
+    if (t <= 1) return t0+t*(t1-t0)
+  }
+  return Infinity
+}
+
+function simulate(g,ms) {
   const rate = g.settings.speed / 1000
-  let previous = g.player.y * WIDTH + g.player.x
-  advance(g.player, ms * rate, (id, rest) => {
-    const proceed = enter(g, id, previous, g.timeMs - rest / rate)
-    previous = id
-    return proceed
-  })
+  const speed = g.settings.frozen ? 0 : g.settings.mineSpeed ?? levelRules(g.level,g.settings.speed).speed
+  let elapsed = 0
+  while (ms-elapsed > 1e-8 && g.hitAt === null && g.completedAt === null) {
+    // At most one cell entry per interval. A cut can change every subsequent bounce.
+    const p = g.player
+    const dt = Math.min(ms-elapsed, (1-p.fraction)/rate)
+    const next = {...p, pending:null}
+    let cell = null
+    advance(next,dt*rate,id => { cell = id; return true })
+    const paths = g.mines.map(m=>flight(g.field,m,speed,dt))
+    let contact = Infinity
+    if (g.trail.length) {
+      const from = position(p), to = position(next)
+      for (const path of paths) contact = Math.min(contact,firstContact(g,path.segments,from,to,dt))
+    }
+    const step = Math.min(dt,contact)
+    for (const [i,m] of g.mines.entries()) {
+      const path = step < dt ? flight(g.field,m,speed,step) : paths[i]
+      rememberSide(g.field,path.end,path.segments)
+      Object.assign(m,path.end)
+    }
+    elapsed += step
+    const at = g.timeMs+elapsed
+    if (contact <= dt) {
+      advance(p,step*rate,()=>false)
+      hit(g,at)
+      break
+    }
+    const previous = p.y*WIDTH+p.x, pending = p.pending
+    const entering = cell !== null && !g.trail.length && g.field.cells[cell] === HIDDEN
+    Object.assign(p,next)
+    if (cell !== null) enter(g,cell,previous,at)
+    if (entering) {
+      const r = Math.max(g.settings.playerCollision ? PIP_RADIUS : 0, g.settings.trailCollision ? TRAIL_RADIUS : 0)
+      if (r && g.mines.some(m => Math.hypot(m.x-p.x,m.y-p.y) <= MINE_RADIUS+r)) hit(g,at)
+    }
+    if (pending && g.hitAt === null && g.completedAt === null) turn(p,pending,g.trail.length>0)
+  }
+}
+
+export function tick(g, ms) {
+  if (g.paused || g.gameOver) return
+  if (g.started) simulate(g,ms)
+  g.timeMs += ms
+  if (g.bursts.length) g.bursts = g.bursts.filter(b => g.timeMs-b.at < BURST_MS)
+  if (g.hitAt !== null && g.timeMs-g.hitAt >= BURST_MS) finishHit(g)
   if (g.captures.length && g.timeMs - g.captures[0].at >= MOSAIC_MS) {
     g.captures = g.captures.filter(c => g.timeMs - c.at < MOSAIC_MS)
   }
   if (g.completedAt !== null && g.timeMs - g.completedAt >= MOSAIC_MS + LEVEL_MESSAGE_MS) {
-    Object.assign(g, createGame(), { level: g.level + 1, settings: g.settings })
+    Object.assign(g, newLevel(g.level+1,g.lives,g.settings,g.random))
   }
 }

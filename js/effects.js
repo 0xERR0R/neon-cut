@@ -1,4 +1,19 @@
-import { WIDTH, TILE, MOSAIC_MS } from './config.js'
+import { WIDTH, TILE, MOSAIC_MS, BURST_MS, colors } from './config.js'
+
+export function drawBurst(ctx,burst,now) {
+  const age = Math.min(1,(now-burst.at)/BURST_MS)
+  ctx.save()
+  ctx.translate(burst.x+.5,burst.y+.5)
+  ctx.globalAlpha = 1-age
+  const color = burst.kind === 'pip' ? colors.trail : '#ff4761'
+  for (let i=0; i<20; i++) {
+    ctx.rotate(Math.PI/10)
+    ctx.fillStyle = i%3 ? color : '#fff3d8'
+    const radius = (2-age)*age*(6+i%4*2)
+    ctx.fillRect(radius,-.25,1.4-age,.5)
+  }
+  ctx.restore()
+}
 
 const growMs = 100
 

@@ -1,22 +1,41 @@
-import { SPEED } from './config.js'
+import { sync } from './game.js'
+import { levelRules } from './levels.js'
 
-export function bindDebug({settings}) {
-  const speed = document.querySelector('#speed')
-  const rate = document.querySelector('#rate')
-  const fpsLabel = document.querySelector('#fps')
-  const collision = document.querySelector('#collision')
-  const grid = document.querySelector('#grid')
-  const changed = document.querySelector('#changed')
-  speed.oninput = () => { settings.speed = speed.valueAsNumber }
-  speed.onpointerup = () => speed.blur()
-  collision.onchange = () => { settings.selfCollision = collision.checked }
-  grid.onchange = () => { settings.grid = grid.checked }
-  return fps => {
-    if (speed.valueAsNumber !== settings.speed) speed.value = settings.speed
-    rate.value = `${settings.speed} Zellen/s`
-    fpsLabel.value = `${fps} FPS`
-    grid.checked = settings.grid
-    collision.checked = settings.selfCollision
-    changed.hidden = settings.speed === SPEED && settings.selfCollision
+export function bindDebug(game) {
+  const { settings } = game
+  const defaults = {...settings}
+  const byId = id => document.getElementById(id)
+  const controls = [...document.querySelectorAll('#panel input')]
+  const key = input => input.id === 'collision' ? 'selfCollision' : input.id
+  let fps = 0
+
+  function update(currentFps = fps) {
+    fps = currentFps
+    const level = levelRules(game.level,settings.speed)
+    for (const input of controls) {
+      const value = settings[key(input)]
+      if (input.type === 'checkbox') input.checked = value
+      else if (input.valueAsNumber !== (value ?? 0)) input.value = value ?? 0
+    }
+    byId('rate').value = `${settings.speed} Zellen/s`
+    byId('fps').value = `${fps} FPS`
+    byId('mineRate').value = settings.mineSpeed === null ? `Level: ${level.speed}/s` : `${settings.mineSpeed}/s`
+    byId('count').value = settings.mineCount ?? `Level: ${level.count}`
+    byId('area').value = `${settings.minTiles} Fliesen`
+    byId('changed').hidden = controls.every(input => {
+      const name = key(input)
+      return name === 'grid' || name === 'showHitboxes' || settings[name] === defaults[name]
+    })
   }
+  for (const input of controls) {
+    input.oninput = () => {
+      sync(game,performance.now())
+      const value = input.type === 'checkbox' ? input.checked : input.valueAsNumber
+      const levelDefault = input.id === 'mineCount' || input.id === 'mineSpeed'
+      settings[key(input)] = levelDefault && value === 0 ? null : value
+      update()
+    }
+    if (input.type === 'range') input.onpointerup = () => input.blur()
+  }
+  return update
 }

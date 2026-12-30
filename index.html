@@ -25,7 +25,7 @@
           </g>
         </svg>
       </h1>
-      <div class="level">Level <output id="level">01</output></div>
+      <div class="level">Level <output id="level">01</output><div id="lives" role="img"></div></div>
       <div class="meter">
         <div>Aufgedeckt <span><output id="percent">0,0 %</output> / <span id="goal"></span></span></div>
         <div class="track"><div id="fill"></div></div>
@@ -40,10 +40,22 @@
       </div>
       <aside id="panel" hidden>
         <div><strong>DEBUG</strong><output id="fps"></output></div>
-        <label for="speed">Tempo <output id="rate"></output></label>
+        <label for="speed">Pip <output id="rate"></output></label>
         <input id="speed" type="range" min="20" max="80" step="5" value="40">
-        <label><input id="grid" type="checkbox"> Raster anzeigen</label>
+        <label for="mineSpeed">Minen <output id="mineRate"></output></label>
+        <input id="mineSpeed" type="range" min="0" max="80" value="0">
+        <label for="mineCount">Anzahl <output id="count"></output></label>
+        <input id="mineCount" type="range" min="0" max="10" value="0">
+        <small>Ab nächstem Feld · ganz links: Levelwert</small>
+        <label for="minTiles">Mindestfläche <output id="area"></output></label>
+        <input id="minTiles" type="range" min="0" max="64" value="16">
+        <label><input id="frozen" type="checkbox"> Minen einfrieren</label>
+        <label><input id="playerCollision" type="checkbox" checked> Pip ↔ Mine</label>
+        <label><input id="trailCollision" type="checkbox" checked> Spur ↔ Mine</label>
         <label><input id="collision" type="checkbox" checked> Selbstkollision</label>
+        <label><input id="infiniteLives" type="checkbox"> Unendlich viele Leben</label>
+        <label><input id="showHitboxes" type="checkbox"> Kollisionskreise</label>
+        <label><input id="grid" type="checkbox"> Raster anzeigen</label>
       </aside>
     </section>
     <footer>

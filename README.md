@@ -1,6 +1,8 @@
 # Neon Cut
 
-Steuere Pip durch das dunkle Gebiet und erreiche wieder die blauen Fliesen. Die kleinere abgetrennte Fläche gehört dir. Eine Kollision mit der goldenen Spur setzt Pip zum Beginn des Schnitts zurück.
+Steuere Pip durch das dunkle Gebiet und erreiche wieder die blauen Fliesen. Jeder abgetrennte Bereich ohne Stachelmine gehört dir. Sind auf beiden Seiten Minen, gewinnst du nur die Spur. Schließt du Minen auf weniger als 16 Fliesen ein, explodieren sie und du gewinnst auch ihre Fläche.
+
+Du beginnst mit drei Leben. Berührt eine Mine Pip oder seine offene Spur, verlierst du ein Leben. Das gilt auch, wenn Pip seine Spur kreuzt. Nach der Explosion wartet Pip am Anfang des Schnitts auf eine Pfeiltaste. Bei null Leben endet das Spiel. Jedes geschaffte Level bringt ein Leben, bis zu fünf insgesamt.
 
 Sobald du mindestens 80 % des inneren Felds aufgedeckt hast, ist das Level geschafft. Das nächste Level lädt automatisch mit einem frischen Feld. Pip wartet oben auf deinen ersten Tastendruck.
 
@@ -16,7 +18,9 @@ Ein kurzer Druck auf eine Pfeiltaste reicht. Pip fährt bis zum Außenrand. Auf 
 | --- | --- |
 | P | Pause oder fortsetzen, auch nach Tabwechsel |
 | R | Neustart ab Level 1 mit aktuellen Einstellungen |
-| D | Debug-Menü mit FPS, Tempo, Raster und Selbstkollision |
+| D | Debug-Menü mit FPS, Tempo, Minen, Kollisionsregeln und Hilfsanzeigen |
 | + / − | Tempo in Schritten von 5 Zellen/s ändern (20–80, Startwert 40) |
+
+Die Minen starten mit 60 % von Pips Tempo. Anzahl und Geschwindigkeit steigen bis Level 6 auf fünf Minen und 90 %. Im Debug-Menü schaltet die linke Position der beiden Minenregler zurück auf die Levelwerte. Eine neue Anzahl gilt ab dem nächsten Feld, die Mindestfläche ab dem nächsten Schnitt. Eingefrorene Minen bleiben gefährlich. Unendlich viele Leben verhindern nur den Lebensabzug. Die grünen Kreise zeigen die tatsächlichen Trefferradien.
 
 `node --test` führt die Tests mit Node.js 22 aus. Das Spiel selbst benötigt nur `index.html`, `style.css`, `pip.svg` und `js/` auf einem statischen Webserver.

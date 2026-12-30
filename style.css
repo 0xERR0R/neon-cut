@@ -20,7 +20,9 @@ main { width:min(91vw, calc(200svh - 356px), 1540px); margin:22px 0 }
 header,footer,.meter>div:first-child,.keys,button { display:flex; align-items:center }
 header,.meter>div:first-child { justify-content:space-between }
 header { margin:0 0 clamp(16px,3vh,32px) }
-.level { color:var(--gold); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; font-size:clamp(12px,1.4vw,20px) }
+.level { text-align:center; color:var(--gold); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; font-size:clamp(12px,1.4vw,20px) }
+#lives { display:flex; gap:5px; justify-content:center; height:1em; margin-top:5px }
+#lives img { height:100% }
 .meter span { letter-spacing:0; white-space:nowrap }
 h1 { width:min(32%,310px); margin:0 }
 h1 svg { display:block; filter:drop-shadow(0 3px #3445ad) drop-shadow(0 0 10px #22caff55) }
@@ -46,7 +48,9 @@ button:hover,button:focus-visible,button[aria-expanded=true] { color:var(--cyan)
 #panel output { float:right }
 #panel label { display:block; margin-top:14px }
 #panel input { margin:0; accent-color:var(--cyan); vertical-align:middle }
-#panel #speed { width:100%; margin-top:8px }
+#panel input[type=range] { width:100%; margin-top:6px }
+#panel small { display:block; font-size:11px; color:#adc1de; margin-top:4px }
+#panel label { margin-top:10px; cursor:pointer }
 kbd { display:inline-grid; place-items:center; min-width:2em; height:2em; margin-right:4px; background:#112340; border:1px solid #38537a; border-bottom-width:3px; border-radius:5px; font:bold 1em monospace; color:#d5efff }
 kbd:last-of-type { margin-right:10px }
 @media(max-height:510px) { main { width:min(90vw,145svh); margin:8px 0 } header { margin-bottom:12px } footer { margin-top:12px } }

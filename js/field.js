@@ -1,4 +1,14 @@
-import { WIDTH, HEIGHT, BORDER } from './config.js'
+import { WIDTH, HEIGHT, BORDER, TILE } from './config.js'
+
+export function resolveParts(parts,occupants,minTiles=16) {
+  const ids = [], eliminated = []
+  parts.forEach((part,i) => {
+    if (occupants[i].length && part.length >= minTiles*TILE*TILE) return
+    ids.push(...part)
+    eliminated.push(...occupants[i])
+  })
+  return {ids,eliminated}
+}
 
 export const HIDDEN = 0, REVEALED = 1, TRAIL = 2
 const innerSize = (WIDTH - 2*BORDER) * (HEIGHT - 2*BORDER)
@@ -32,13 +42,4 @@ export function groups({ cells }, seed, seen = new Uint8Array(cells.length)) {
     }
   }
   return queue
-}
-
-export function claim(parts) {
-  let keep = []
-  for (const part of parts) {
-    if (part.length > keep.length ||
-        (part.length === keep.length && Math.min(...part) < Math.min(...keep))) keep = part
-  }
-  return parts.filter(part => part !== keep).flat()
 }
