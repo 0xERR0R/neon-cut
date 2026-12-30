@@ -4,6 +4,7 @@ import { createPlayer, turn, advance, position } from './player.js'
 import { spawnMines, spawnRotor, flight, assignMines, mineCell, fitMine, rememberSide } from './enemies.js'
 import { levelRules } from './levels.js'
 import { circleHit, trailHit } from './collision.js'
+import { spawnRivet, planRivet, rivetPosition, advanceRivet } from './rivet.js'
 
 function newLevel(level, lives, settings, random) {
   const player = createPlayer()
@@ -12,9 +13,10 @@ function newLevel(level, lives, settings, random) {
   return {
     level, lives, settings, random, started: false, completedAt: null,
     field: createField(), player, paused: false, timeMs: 0,
-    trail: [], path: [], captures: [], region: [], safe: 0,
+    trail: [], path: [], captures: [], safe: 0,
     mines: spawnMines(count,player,random),
     rotors: Array.from({length:rules.rotorCount},(_,i)=>spawnRotor(i)),
+    rivet: rules.hasRivet ? spawnRivet() : null,
     hitAt: null, gameOver: false, bursts: []
   }
 }
@@ -23,7 +25,8 @@ export function createGame(random = Math.random) {
   return newLevel(1,3,{
     speed: SPEED, grid: false, selfCollision: true,
     mineCount: null, mineSpeed: null, minTiles: 16, frozen: false,
-    playerCollision: true, trailCollision: true, rotorCollision: true, infiniteLives: false, showHitboxes: false
+    playerCollision: true, trailCollision: true, rotorCollision: true, rivetCollision: true,
+    infiniteLives: false, showHitboxes: false
   },random)
 }
 
@@ -52,8 +55,12 @@ export function command(g, action, now) {
 function closeCut(g, at) {
   const seen = new Uint8Array(g.field.cells.length)
   const parts = []
-  for (const id of g.region) {
-    if (!seen[id] && g.field.cells[id] === HIDDEN) parts.push(groups(g.field, id, seen))
+  // Rivet may have changed connectivity since the cut started. Every affected
+  // component shares an edge with the trail at the instant of closure.
+  for (const cell of g.trail) {
+    for (const id of [cell-1,cell+1,cell-WIDTH,cell+WIDTH]) {
+      if (!seen[id] && g.field.cells[id] === HIDDEN) parts.push(groups(g.field,id,seen))
+    }
   }
   const occupants = assignMines(parts,g.mines,g.trail)
   const result = resolveParts(parts,occupants,g.settings.minTiles)
@@ -73,7 +80,6 @@ function closeCut(g, at) {
   g.captures = [...g.captures, { ids, at }]
   g.trail = []
   g.path = []
-  g.region = []
 }
 
 function hit(g, at) {
@@ -89,7 +95,6 @@ function hit(g, at) {
 function finishHit(g) {
   for (const id of g.trail) g.field.cells[id] = HIDDEN
   g.trail = []
-  g.region = []
   g.path = []
   g.hitAt = null
   g.started = false
@@ -97,6 +102,7 @@ function finishHit(g) {
   const [x,y] = point(g.safe)
   Object.assign(g.player,{x,y,fraction:0})
   // Avoid a second hit on the first input after respawning.
+  if (g.rivet && Math.hypot(g.rivet.x-x,g.rivet.y-y) < 8) g.rivet = spawnRivet(x<WIDTH/2)
   for (const [i,rotor] of g.rotors.entries()) {
     if (Math.hypot(rotor.x-x,rotor.y-y) >= 8) continue
     const spawn = spawnRotor(i)
@@ -121,7 +127,6 @@ function enter(g, id, previous, at) {
     if (!g.trail.length) {
       g.safe = previous
       g.path = [point(previous)]
-      g.region = groups(g.field, id)
     }
     cells[id] = TRAIL
     g.trail.push(id)
@@ -169,7 +174,8 @@ function simulate(g,ms) {
   while (ms-elapsed > 1e-8 && g.hitAt === null && g.completedAt === null) {
     // At most one cell entry per interval. A cut can change every subsequent bounce.
     const p = g.player
-    const dt = Math.min(ms-elapsed, (1-p.fraction)/rate)
+    const working = g.rivet && !g.settings.frozen
+    const dt = Math.min(ms-elapsed, (1-p.fraction)/rate, working ? planRivet(g) : Infinity)
     const next = {...p, pending:null}
     let cell = null
     advance(next,dt*rate,id => { cell = id; return true })
@@ -182,6 +188,12 @@ function simulate(g,ms) {
     } else if (rotorPaths.length && g.settings.rotorCollision) {
       const from = position(p), to = position(next)
       for (const path of rotorPaths) contact = Math.min(contact,firstContact(g,path.segments,from,to,dt,true))
+    }
+    if (g.rivet && g.settings.rivetCollision) {
+      const from = [g.rivet.x,g.rivet.y]
+      const to = working ? rivetPosition(g.rivet,dt) : from
+      const fraction = circleHit(from,to,position(p),position(next),MINE_RADIUS+PIP_RADIUS)
+      contact = Math.min(contact,fraction*dt)
     }
     const step = Math.min(dt,contact)
     for (const [i,path] of rotorPaths.entries()) {
@@ -197,6 +209,7 @@ function simulate(g,ms) {
     if (contact <= dt) {
       advance(p,step*rate,()=>false)
       hit(g,at)
+      if (working) advanceRivet(g,step,at)
       break
     }
     const previous = p.y*WIDTH+p.x, pending = p.pending
@@ -208,6 +221,7 @@ function simulate(g,ms) {
       if (r && g.mines.some(m => Math.hypot(m.x-p.x,m.y-p.y) <= MINE_RADIUS+r)) hit(g,at)
     }
     if (pending && g.hitAt === null && g.completedAt === null) turn(p,pending,g.trail.length>0)
+    if (working) advanceRivet(g,step,at)
   }
 }
 

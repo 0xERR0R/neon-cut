@@ -16,6 +16,8 @@ You start with three lives. Each completed level awards one extra life, up to fi
 
 One purple Rotor patrols the blue tiles in **levels 3–5**. From **level 6** onward, two Rotors start on opposite sides of the field. They bounce off the outer edge and the dark territory. Avoid them while moving across captured ground. Unlike mines, they cannot hit your trail.
 
+From **level 4**, watch for **Rivet**, the orange tracked repair bot. Rivet targets the edge of captured territory. An orange flash warns you before its hydraulic arm turns a tile dark again, reducing your progress. The original border stays intact. Touching Rivet costs one life.
+
 ## Controls
 
 | Key | Action |
@@ -28,7 +30,7 @@ One purple Rotor patrols the blue tiles in **levels 3–5**. From **level 6** on
 
 ## Debug settings
 
-Press **D**, enter a level number and press **Enter** or click **Start** to jump to a fresh field with three lives. Your debug settings carry over. Use **Freeze enemies** to stop mines and Rotors, or disable **Pip ↔ Rotor** to practice without taking hits from Rotors.
+Press **D**, enter a level number and press **Enter** or click **Start** to jump to a fresh field with three lives. Your debug settings carry over. **Freeze enemies** stops all enemies and repairs. Disable **Pip ↔ Rotor** or **Pip ↔ Rivet** to practice without taking hits from that enemy.
 
 Level 1 starts with two mines moving at 60% of Pip's speed. By level 6, five mines move at 90%. Move either mine slider all the way left to restore the level default. Mine count changes apply to the next field, and the minimum area applies to the next cut.
 

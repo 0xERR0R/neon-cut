@@ -18,7 +18,7 @@ export function createField() {
   for (let y = BORDER; y < HEIGHT - BORDER; y++) {
     cells.fill(HIDDEN, y * WIDTH + BORDER, (y+1) * WIDTH - BORDER)
   }
-  return { cells }
+  return { cells, repairs: 0, repairedTiles: new Map() }
 }
 
 export function progress({ cells }) {

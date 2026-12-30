@@ -14,7 +14,7 @@ const panel = document.querySelector('#panel')
 const updateDebug = bindDebug(game)
 let frames = 0, sampledAt = performance.now(), fps = 0
 document.querySelector('#goal').textContent = `${LEVEL_GOAL}%`
-let previousState, previousLevel, previousLives
+let previousState, previousField, previousLives
 
 function updateMessage() {
   const complete = game.completedAt !== null && !game.captures.length
@@ -30,21 +30,23 @@ function updateMessage() {
     previousLives = game.lives
   }
   const state = game.gameOver ? 'over' : game.paused ? 'paused' : complete ? 'complete' : game.started ? 'playing' : 'ready'
-  if (state === previousState && game.level === previousLevel) return
+  if (state === previousState && game.field === previousField) return
   previousState = state
-  previousLevel = game.level
+  previousField = game.field
   document.querySelector('#level').textContent = String(game.level).padStart(2,'0')
   document.querySelector('#message').hidden = state === 'playing'
-  const markers = document.querySelector('#rotorMarkers')
+  const markers = document.querySelector('#enemyMarkers')
   markers.replaceChildren()
   if (state === 'ready') {
-    for (const rotor of game.rotors) {
+    const enemies = [...game.rotors]
+    if (game.rivet) enemies.push(game.rivet)
+    for (const enemy of enemies) {
       const marker = document.createElement('div')
-      marker.className = 'rotorMarker'
-      marker.textContent = 'Rotor'
-      marker.style.left = `${100*(rotor.x+.5)/WIDTH}%`
-      marker.style.top = `${100*(rotor.y+.5)/HEIGHT}%`
-      marker.classList.toggle('below',rotor.y < HEIGHT/2)
+      marker.className = enemy === game.rivet ? 'enemyMarker rivet' : 'enemyMarker'
+      marker.textContent = enemy === game.rivet ? 'Rivet' : 'Rotor'
+      marker.style.left = `${100*(enemy.x+.5)/WIDTH}%`
+      marker.style.top = `${100*(enemy.y+.5)/HEIGHT}%`
+      marker.classList.toggle('below',enemy.y < HEIGHT/2)
       markers.append(marker)
     }
   }

@@ -5,11 +5,12 @@ export function drawBurst(ctx,burst,now) {
   ctx.save()
   ctx.translate(burst.x+.5,burst.y+.5)
   ctx.globalAlpha = 1-age
-  const color = burst.kind === 'pip' ? colors.trail : '#ff4761'
+  const color = burst.kind === 'mine' ? '#ff4761' : colors.trail
+  const spread = burst.kind === 'repair' ? .4 : 1
   for (let i=0; i<20; i++) {
     ctx.rotate(Math.PI/10)
     ctx.fillStyle = i%3 ? color : '#fff3d8'
-    const radius = (2-age)*age*(6+i%4*2)
+    const radius = (2-age)*age*(6+i%4*2)*spread
     ctx.fillRect(radius,-.25,1.4-age,.5)
   }
   ctx.restore()

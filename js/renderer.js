@@ -2,6 +2,7 @@ import { WIDTH, HEIGHT, TILE, colors, MINE_RADIUS, PIP_RADIUS } from './config.j
 import { REVEALED } from './field.js'
 import { position } from './player.js'
 import { drawBurst, mosaic, scale } from './effects.js'
+import { STRIKE_MS } from './rivet.js'
 
 const backgrounds = new WeakMap()
 const animations = new WeakMap()
@@ -86,6 +87,45 @@ function drawRotor(ctx,rotor,timeMs) {
   ctx.restore()
 }
 
+function drawRivet(ctx,rivet) {
+  const {x,y,dx,dy,action} = rivet
+  const strike = action?.type === 'strike' ? 1-action.remaining/STRIKE_MS : 0
+  if (strike) {
+    ctx.fillStyle = `rgba(255,131,27,${.18+.65*strike})`
+    ctx.fillRect(action.x+.15,action.y+.15,TILE-.3,TILE-.3)
+  }
+  ctx.save()
+  ctx.translate(x+.5,y+.5)
+  ctx.rotate(Math.atan2(dy,dx))
+  ctx.scale(TILE/20,TILE/20)
+  function box(x,y,w,h,r,color) {
+    ctx.fillStyle = color
+    ctx.beginPath()
+    ctx.roundRect(x,y,w,h,r)
+    ctx.fill()
+  }
+  const glow = ctx.createRadialGradient(0,0,6,0,0,18)
+  glow.addColorStop(0,'#ff7600bb')
+  glow.addColorStop(1,'#ff760000')
+  ctx.fillStyle = glow
+  ctx.fillRect(-18,-18,36,36)
+  box(-7,-7,14,14,2,'#ff7028')
+  for (const side of [-7,7]) {
+    box(-9,side-3,18,6,2,'#10182f')
+    for (let n=0;n<6;n++) box(-8+n*3,side-2,1.6,4,.3,'#cde6ff')
+  }
+  box(-6,-6,12,12,6,'#10182f')
+  box(-5,-5,10,10,5,'#ff7028')
+  const reach = 7*strike**3
+  ctx.rotate((1-strike)*.25)
+  box(5,-1.4,7+reach,2.8,.7,'#eafaff')
+  box(0,-2.5,10,5,1,'#ff7028')
+  box(-2.6,-2.6,5.2,5.2,2.6,'#ffcb32')
+  box(11+reach,-5,4,10,.8,'#ffcb32')
+  for (let n=-4;n<=4;n+=4) box(12+reach,n,2,1.6,.2,'#10182f')
+  ctx.restore()
+}
+
 function tile(ctx, x, y, size) {
   const width = (TILE - .42) * size
   const inset = (TILE - width) / 2
@@ -114,6 +154,20 @@ function settle(layer, t) {
 
 function updateTerrain(layer, game) {
   const { cells } = game.field
+  if (layer.repairs !== game.field.repairs) {
+    // A tile can be repaired and recaptured between frames. Invalidate the
+    // old pixels even if the current field already shows the new capture.
+    for (const [id,revision] of game.field.repairedTiles) {
+      if (revision <= layer.repairs) continue
+      const x = xOf(id), y = yOf(id)
+      layer.ctx.fillStyle = colors.sea
+      layer.ctx.fillRect(x,y,TILE,TILE)
+      layer.ctx.fillStyle = colors.dot
+      layer.ctx.fillRect(x+TILE/2-.22,y+TILE/2-.22,.44,.44)
+      for (let j=y;j<y+TILE;j++) layer.painted.fill(0,j*WIDTH+x,j*WIDTH+x+TILE)
+    }
+    layer.repairs = game.field.repairs
+  }
   const pending = new Uint8Array(cells.length)
   layer.growing = []
   for (const capture of game.captures) {
@@ -189,7 +243,7 @@ function createLayer(canvas, field) {
   for (let y=2; y<HEIGHT; y+=TILE) {
     for (let x=2; x<WIDTH; x+=TILE) ctx.fillRect(x-.22,y-.22,.44,.44)
   }
-  const layer = { image, ctx, field, painted: new Uint8Array(field.cells.length) }
+  const layer = { image, ctx, field, repairs:field.repairs, painted: new Uint8Array(field.cells.length) }
   backgrounds.set(canvas,layer)
   return layer
 }
@@ -199,7 +253,7 @@ function drawField(canvas, ctx, game) {
   if (!layer || layer.field !== game.field || layer.image.width !== canvas.width) {
     layer = createLayer(canvas,game.field)
   }
-  if (layer.captures !== game.captures) updateTerrain(layer,game)
+  if (layer.captures !== game.captures || layer.repairs !== game.field.repairs) updateTerrain(layer,game)
   const tiles = layer.growing
   for (let i=tiles.length-1; i>=0; i--) {
     if (scale(tiles[i],game.timeMs) < 1) continue
@@ -251,11 +305,13 @@ export function render(canvas, game) {
   }
   drawMines(ctx,game)
   for (const rotor of game.rotors) drawRotor(ctx,rotor,game.timeMs)
+  if (game.rivet) drawRivet(ctx,game.rivet)
   const showPip = game.hitAt === null && !game.gameOver
   if (showPip) robot(ctx,x,y,game.player.pending ?? game.player.facing)
   if (game.settings.showHitboxes) {
     ctx.beginPath()
     const enemies = [...game.mines,...game.rotors]
+    if (game.rivet) enemies.push(game.rivet)
     for (const m of enemies) {
       ctx.moveTo(m.x+.5+MINE_RADIUS,m.y+.5)
       ctx.arc(m.x+.5,m.y+.5,MINE_RADIUS,0,Math.PI*2)
