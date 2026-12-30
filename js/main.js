@@ -4,6 +4,7 @@ import { bindDebug } from './debug.js'
 import { progress } from './field.js'
 import { render } from './renderer.js'
 import { LEVEL_GOAL, WIDTH, HEIGHT } from './config.js'
+import { bonuses } from './bonus.js'
 
 const game = createGame()
 const canvas = document.querySelector('canvas')
@@ -15,6 +16,26 @@ const updateDebug = bindDebug(game)
 let frames = 0, sampledAt = performance.now(), fps = 0
 document.querySelector('#goal').textContent = `${LEVEL_GOAL}%`
 let previousState, previousField, previousLives
+
+const bonusStatus = document.querySelector('#bonusStatus')
+const bonusName = document.querySelector('#bonusName')
+const bonusTime = document.querySelector('#bonusTime')
+const bonusBar = document.querySelector('#bonusBar div')
+
+function updateBonus({time,active}) {
+  bonusStatus.hidden = !active || game.gameOver
+  if (bonusStatus.hidden) return
+  const info = bonuses[active.type]
+  const remaining = active.until-time
+  const label = `${info.name} ✓`
+  if (bonusName.textContent !== label) {
+    bonusName.textContent = label
+    bonusStatus.style.setProperty('--bonus',info.color)
+  }
+  const seconds = `${Math.ceil(remaining/1000)}s`
+  if (bonusTime.textContent !== seconds) bonusTime.textContent = seconds
+  bonusBar.style.transform = `scaleX(${remaining/info.duration})`
+}
 
 function updateMessage() {
   const complete = game.completedAt !== null && !game.captures.length
@@ -102,6 +123,7 @@ function frame(now) {
   }
   render(canvas,game)
   updateMessage()
+  updateBonus(game.bonus)
   const value = progress(game.field)
   if (value !== previousPercent) {
     const displayed = Math.floor(value * 10) / 10

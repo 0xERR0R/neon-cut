@@ -5,13 +5,14 @@ import { spawnMines, spawnRotor, flight, assignMines, mineCell, fitMine, remembe
 import { levelRules } from './levels.js'
 import { circleHit, trailHit } from './collision.js'
 import { spawnRivet, planRivet, rivetPosition, advanceRivet } from './rivet.js'
+import { createBonusState, collectBonus, pickupFraction, nextBonusEvent, advanceBonuses } from './bonus.js'
 
 function newLevel(level, lives, settings, random) {
   const player = createPlayer()
   const rules = levelRules(level)
   const count = settings.mineCount ?? rules.count
   return {
-    level, lives, settings, random, started: false, completedAt: null,
+    level, lives, settings, random, started: false, completedAt: null, bonus: createBonusState(),
     field: createField(), player, paused: false, timeMs: 0,
     trail: [], path: [], captures: [], safe: 0,
     mines: spawnMines(count,player,random),
@@ -69,6 +70,8 @@ function closeCut(g, at) {
     for (const m of g.mines) if (g.field.cells[mineCell(m)] === TRAIL) result.eliminated.push(m)
   }
   const ids = [...new Set(g.trail), ...result.ids]
+  const item = g.bonus.item
+  if (item && ids.includes(item.y*WIDTH+item.x)) collectBonus(g)
   for (const id of ids) g.field.cells[id] = REVEALED
   for (const {x,y} of result.eliminated) g.bursts.push({x,y,at,kind:'mine'})
   g.mines = g.mines.filter(m => !result.eliminated.includes(m))
@@ -130,7 +133,7 @@ function enter(g, id, previous, at) {
     }
     cells[id] = TRAIL
     g.trail.push(id)
-  } else if (cells[id] === TRAIL && g.settings.selfCollision) {
+  } else if (cells[id] === TRAIL && g.settings.selfCollision && g.bonus.active?.type !== 'ghost') {
     hit(g,at)
     return false
   } else if (cells[id] === TRAIL) {
@@ -167,29 +170,45 @@ function firstContact(g,segments,start,end,ms,rotor=false) {
 }
 
 function simulate(g,ms) {
-  const rate = g.settings.speed / 1000
-  const speed = g.settings.frozen ? 0 : g.settings.mineSpeed ?? levelRules(g.level,g.settings.speed).speed
-  const rotorSpeed = g.settings.frozen ? 0 : g.settings.speed*.6
+  const mineSpeed = g.settings.mineSpeed ?? levelRules(g.level,g.settings.speed).speed
   let elapsed = 0
   while (ms-elapsed > 1e-8 && g.hitAt === null && g.completedAt === null) {
     // At most one cell entry per interval. A cut can change every subsequent bounce.
     const p = g.player
-    const working = g.rivet && !g.settings.frozen
-    const dt = Math.min(ms-elapsed, (1-p.fraction)/rate, working ? planRivet(g) : Infinity)
+    const effect = g.bonus.active?.type
+    const ghost = effect === 'ghost'
+    const frozen = g.settings.frozen || effect === 'freeze'
+    const speed = frozen ? 0 : mineSpeed
+    const rotorSpeed = frozen ? 0 : g.settings.speed*.6
+    const rate = g.settings.speed * (effect === 'turbo' ? 2 : 1) / 1000
+    const working = g.rivet && !frozen
+    let dt = Math.min(ms-elapsed, (1-p.fraction)/rate, working ? planRivet(g) : Infinity, nextBonusEvent(g.bonus))
     const next = {...p, pending:null}
     let cell = null
     advance(next,dt*rate,id => { cell = id; return true })
+    const item = g.bonus.item
+    const pickup = item ? pickupFraction(item,position(p),position(next)) : Infinity
+    if (pickup === 0) {
+      collectBonus(g)
+      continue
+    }
+    if (pickup < 1) {
+      dt *= pickup
+      Object.assign(next,p,{pending:null})
+      cell = null
+      advance(next,dt*rate,id => { cell = id; return true })
+    }
     const paths = g.mines.map(m=>flight(g.field,m,speed,dt))
     const rotorPaths = g.rotors.map(r=>flight(g.field,r,rotorSpeed,dt))
     let contact = Infinity
-    if (g.trail.length) {
+    if (!ghost && g.trail.length) {
       const from = position(p), to = position(next)
       for (const path of paths) contact = Math.min(contact,firstContact(g,path.segments,from,to,dt))
-    } else if (rotorPaths.length && g.settings.rotorCollision) {
+    } else if (!ghost && rotorPaths.length && g.settings.rotorCollision) {
       const from = position(p), to = position(next)
       for (const path of rotorPaths) contact = Math.min(contact,firstContact(g,path.segments,from,to,dt,true))
     }
-    if (g.rivet && g.settings.rivetCollision) {
+    if (!ghost && g.rivet && g.settings.rivetCollision) {
       const from = [g.rivet.x,g.rivet.y]
       const to = working ? rivetPosition(g.rivet,dt) : from
       const fraction = circleHit(from,to,position(p),position(next),MINE_RADIUS+PIP_RADIUS)
@@ -205,6 +224,7 @@ function simulate(g,ms) {
       Object.assign(m,path.end)
     }
     elapsed += step
+    advanceBonuses(g,step)
     const at = g.timeMs+elapsed
     if (contact <= dt) {
       advance(p,step*rate,()=>false)
@@ -213,10 +233,11 @@ function simulate(g,ms) {
       break
     }
     const previous = p.y*WIDTH+p.x, pending = p.pending
+    if (pickup <= 1 && g.bonus.item === item) collectBonus(g)
     const entering = cell !== null && !g.trail.length && g.field.cells[cell] === HIDDEN
     Object.assign(p,next)
     if (cell !== null) enter(g,cell,previous,at)
-    if (entering) {
+    if (entering && g.bonus.active?.type !== 'ghost') {
       const r = Math.max(g.settings.playerCollision ? PIP_RADIUS : 0, g.settings.trailCollision ? TRAIL_RADIUS : 0)
       if (r && g.mines.some(m => Math.hypot(m.x-p.x,m.y-p.y) <= MINE_RADIUS+r)) hit(g,at)
     }
@@ -235,6 +256,6 @@ export function tick(g, ms) {
     g.captures = g.captures.filter(c => g.timeMs - c.at < MOSAIC_MS)
   }
   if (g.completedAt !== null && g.timeMs - g.completedAt >= MOSAIC_MS + LEVEL_MESSAGE_MS) {
-    Object.assign(g, newLevel(g.level+1,g.lives,g.settings,g.random))
+    Object.assign(g, newLevel(g.level+1,g.lives,g.settings,g.random), {bonus:g.bonus})
   }
 }

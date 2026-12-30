@@ -1,5 +1,6 @@
 import { startLevel, sync } from './game.js'
 import { levelRules } from './levels.js'
+import { bonuses, spawnBonus } from './bonus.js'
 
 export function bindDebug(game) {
   const { settings } = game
@@ -10,6 +11,15 @@ export function bindDebug(game) {
   let fps = 0
   const target = byId('targetLevel')
   target.max = Number.MAX_SAFE_INTEGER
+  const bonusType = byId('bonusType')
+  for (const [type,bonus] of Object.entries(bonuses)) bonusType.add(new Option(bonus.name,type))
+  byId('bonusForm').onsubmit = event => {
+    event.preventDefault()
+    sync(game,performance.now())
+    spawnBonus(game,bonusType.value)
+    byId('debug').click()
+    byId('debug').focus({preventScroll:true})
+  }
   byId('jump').onsubmit = event => {
     event.preventDefault()
     startLevel(game,target.valueAsNumber)

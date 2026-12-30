@@ -3,11 +3,48 @@ import { REVEALED } from './field.js'
 import { position } from './player.js'
 import { drawBurst, mosaic, scale } from './effects.js'
 import { STRIKE_MS } from './rivet.js'
+import { bonuses, BONUS_RADIUS, isBlinking } from './bonus.js'
 
 const backgrounds = new WeakMap()
 const animations = new WeakMap()
 const xOf = id => id % WIDTH
 const yOf = id => Math.floor(id / WIDTH)
+
+const symbols = {
+  life: 'M0 6 L-5 1 C-10 -5 -3 -9 0 -4 C3 -9 10 -5 5 1Z',
+  turbo: 'M1 -7 L-5 1 H-1 L-3 7 6 -2 H2 L4 -7Z',
+  ghost: 'M-6 6 V-1 A6 6 0 0 1 6 -1 V6 L3 4 0 6 -3 4Z M-4 -2 H-2 V1 H-4Z M2 -2 H4 V1 H2Z',
+  freeze: 'M0 -7V7 M-6 -3.5L6 3.5 M-6 3.5L6 -3.5'
+}
+
+function drawBonus(ctx,bonus) {
+  const {item,time} = bonus
+  const age = time-item.born
+  const {color} = bonuses[item.type]
+  ctx.save()
+  ctx.translate(item.x+.5,item.y+.5)
+  ctx.scale(BONUS_RADIUS/10,BONUS_RADIUS/10)
+  if (isBlinking(bonus) && age%400 < 200) ctx.globalAlpha = .18
+  const glow = ctx.createRadialGradient(0,0,6,0,0,16+2*Math.sin(age*.007))
+  glow.addColorStop(0,color+'c0')
+  glow.addColorStop(1,color+'00')
+  ctx.fillStyle = glow
+  ctx.fillRect(-18,-18,36,36)
+  ctx.beginPath()
+  for (let i=0;i<6;i++) ctx.lineTo(10*Math.sin(i*Math.PI/3),10*Math.cos(i*Math.PI/3))
+  ctx.closePath()
+  ctx.fillStyle = '#09122c'
+  ctx.fill()
+  ctx.lineWidth = 1.25
+  ctx.strokeStyle = ctx.fillStyle = color
+  ctx.stroke()
+  const symbol = new Path2D(symbols[item.type])
+  if (item.type === 'freeze') {
+    ctx.lineWidth = 2
+    ctx.stroke(symbol)
+  } else ctx.fill(symbol,'evenodd')
+  ctx.restore()
+}
 
 let mineSprite
 function drawMines(ctx,game) {
@@ -287,6 +324,7 @@ export function render(canvas, game) {
   const ctx = canvas.getContext('2d')
   drawField(canvas,ctx,game)
   if (game.settings.grid) drawGrid(ctx)
+  if (game.bonus.item) drawBonus(ctx,game.bonus)
   const [x,y] = position(game.player).map(v => v+.5)
   if (game.trail.length) {
     ctx.save()
@@ -307,7 +345,12 @@ export function render(canvas, game) {
   for (const rotor of game.rotors) drawRotor(ctx,rotor,game.timeMs)
   if (game.rivet) drawRivet(ctx,game.rivet)
   const showPip = game.hitAt === null && !game.gameOver
-  if (showPip) robot(ctx,x,y,game.player.pending ?? game.player.facing)
+  if (showPip) {
+    ctx.save()
+    if (game.bonus.active?.type === 'ghost') ctx.globalAlpha = .55
+    robot(ctx,x,y,game.player.pending ?? game.player.facing)
+    ctx.restore()
+  }
   if (game.settings.showHitboxes) {
     ctx.beginPath()
     const enemies = [...game.mines,...game.rotors]

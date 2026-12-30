@@ -18,6 +18,19 @@ One purple Rotor patrols the blue tiles in **levels 3–5**. From **level 6** on
 
 From **level 4**, watch for **Rivet**, the orange tracked repair bot. Rivet targets the edge of captured territory. An orange flash warns you before its hydraulic arm turns a tile dark again, reducing your progress. The original border stays intact. Touching Rivet costs one life.
 
+## Bonuses
+
+Every 30 seconds of active play, one bonus appears at a random spot on the field. Pick it up by touching it or capturing its location. Enemies pass through it. After 10 seconds it blinks for 3 more seconds, then disappears. The timer pauses between levels and while waiting for input after a hit.
+
+| Bonus | Effect |
+| --- | --- |
+| Extra Life | Gain one life, up to five. |
+| Turbo | Move twice as fast for 8 seconds. |
+| Ghost | Pass through enemies and your own trail for 5 seconds. Mines cannot damage your trail either. |
+| Freeze | Stop enemy movement and repairs for 5 seconds. Contact still costs a life. |
+
+After you collect Turbo, Ghost or Freeze, the countdown shows how long the effect lasts. To try a specific bonus, press **D**, choose its name and click **Spawn**.
+
 ## Controls
 
 | Key | Action |

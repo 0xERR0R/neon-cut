@@ -26,6 +26,10 @@
         </svg>
       </h1>
       <div class="level">Level <output id="level">01</output><div id="lives" role="img"></div></div>
+      <div id="bonusStatus" hidden>
+        <div><strong id="bonusName"></strong> <span id="bonusTime"></span></div>
+        <div id="bonusBar"><div></div></div>
+      </div>
       <div class="meter">
         <div>Captured <span><output id="percent">0.0%</output> / <span id="goal"></span></span></div>
         <div class="track"><div id="fill"></div></div>
@@ -45,6 +49,10 @@
           <label for="targetLevel">Level</label>
           <input id="targetLevel" type="number" min="1" step="1" required value="1">
           <button type="submit">Start</button>
+        </form>
+        <form id="bonusForm">
+          <select id="bonusType" aria-label="Bonus type"></select>
+          <button type="submit">Spawn</button>
         </form>
         <label for="speed">Pip speed <output id="rate"></output></label>
         <input id="speed" type="range" min="20" max="80" step="5" value="40">

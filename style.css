@@ -23,6 +23,10 @@ header { margin:0 0 clamp(16px,3vh,32px) }
 .level { text-align:center; color:var(--gold); font-weight:bold; text-transform:uppercase; letter-spacing:.1em; font-size:clamp(12px,1.4vw,20px) }
 #lives { display:flex; gap:5px; justify-content:center; height:1em; margin-top:5px }
 #lives img { height:100% }
+#bonusStatus { width:clamp(96px,14%,160px); font-size:clamp(11px,1.1vw,15px); color:var(--bonus) }
+#bonusStatus>div { display:flex; justify-content:space-between; gap:4px }
+#bonusBar { height:5px; background:#1b304a; margin-top:6px }
+#bonusBar div { width:100%; transform-origin:left; background:currentColor; box-shadow:0 0 7px currentColor }
 .meter span { letter-spacing:0; white-space:nowrap }
 h1 { width:min(32%,310px); margin:0 }
 h1 svg { display:block; filter:drop-shadow(0 3px #3445ad) drop-shadow(0 0 10px #22caff55) }
@@ -56,12 +60,12 @@ button:hover,button:focus-visible,button[aria-expanded=true] { color:var(--cyan)
 #panel input[type=range] { width:100%; margin-top:6px }
 #panel small { display:block; font-size:11px; color:#adc1de; margin-top:4px }
 #panel label { margin-top:10px; cursor:pointer }
-#jump { display:flex; align-items:center; gap:10px; margin:14px 0; padding-bottom:12px; border-bottom:1px solid #28465e }
+#panel form { display:flex; align-items:center; gap:10px; margin:14px 0; padding-bottom:12px; border-bottom:1px solid #28465e }
 #panel #jump label { margin:0 }
-#jump input, #jump button { border:1px solid #38537a; border-radius:4px; background:#112340; font:inherit; padding:6px 8px }
-#jump input { width:0; flex:1 }
-#jump button { color:var(--cyan); border-color:currentColor }
-#jump button:hover { color:#081528; background:var(--cyan) }
+#jump input, #panel form button, #bonusType { border:1px solid #38537a; border-radius:4px; background:#112340; font:inherit; padding:6px 8px }
+#jump input, #bonusType { width:0; flex:1 }
+#panel form button { color:var(--cyan); border-color:currentColor }
+#panel form button:hover { color:#081528; background:var(--cyan) }
 kbd { display:inline-grid; place-items:center; min-width:2em; height:2em; margin-right:4px; background:#112340; border:1px solid #38537a; border-bottom-width:3px; border-radius:5px; font:bold 1em monospace; color:#d5efff }
 kbd:last-of-type { margin-right:10px }
 @media(max-height:510px) { main { width:min(90vw,145svh); margin:8px 0 } header { margin-bottom:12px } footer { margin-top:12px } }
