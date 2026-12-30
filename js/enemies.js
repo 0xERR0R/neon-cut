@@ -64,9 +64,15 @@ export function fitMine(field,mine,part) {
   mine.trapped = free === undefined
 }
 
-export function flight(field,mine,speed,ms) {
-  const end = {...mine}, segments = []
-  const rate = mine.trapped ? 0 : speed / Math.SQRT2 / 1000
+export function spawnRotor(index) {
+  return index === 0
+    ? { kind:'rotor', x:WIDTH*.75, y:HEIGHT-1-BORDER/2, sx:-1, sy:-1 }
+    : { kind:'rotor', x:WIDTH*.25, y:BORDER/2, sx:1, sy:1 }
+}
+
+export function flight(field,enemy,speed,ms) {
+  const end = {...enemy}, segments = []
+  const rate = enemy.trapped ? 0 : speed / Math.SQRT2 / 1000
   let t0 = 0, blocked = 0
   while (t0 < ms) {
     const from = [end.x,end.y]

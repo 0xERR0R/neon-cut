@@ -38,6 +38,10 @@ canvas { width:100%; aspect-ratio:2; display:block }
 #headline { text-transform:uppercase; font:italic 1000 clamp(18px,3.8vw,60px)/1 system-ui,sans-serif; letter-spacing:.04em; text-shadow:0 3px #3758a9,0 0 24px #33cbff50 }
 #hint { color:var(--gold); font-weight:bold; font-size:clamp(10px,1.3vw,19px); letter-spacing:.05em }
 #hint::before { content:'› '; } #hint::after { content:' ‹'; }
+.rotorMarker { position:absolute; pointer-events:none; color:#f1ddff; text-shadow:0 0 7px #c474ff,0 1px 3px #070218; text-transform:uppercase; font-weight:bold; font-size:clamp(10px,1vw,15px); letter-spacing:.12em; transform:translate(-50%,calc(-100% - 1.3vw)); display:flex; flex-direction:column; align-items:center }
+.rotorMarker::after { content:'↓'; font-size:1.55em; line-height:1 }
+.rotorMarker.below { flex-direction:column-reverse; transform:translate(-50%,1.3vw) }
+.rotorMarker.below::after { content:'↑' }
 footer { margin-top:22px; gap:clamp(12px,3vw,52px); color:#adc1de; font-size:clamp(12px,1.1vw,16px) }
 button { font:inherit; border:0; background:none; padding:0; color:inherit; cursor:pointer }
 button:hover,button:focus-visible,button[aria-expanded=true] { color:var(--cyan) }
@@ -51,6 +55,12 @@ button:hover,button:focus-visible,button[aria-expanded=true] { color:var(--cyan)
 #panel input[type=range] { width:100%; margin-top:6px }
 #panel small { display:block; font-size:11px; color:#adc1de; margin-top:4px }
 #panel label { margin-top:10px; cursor:pointer }
+#jump { display:flex; align-items:center; gap:10px; margin:14px 0; padding-bottom:12px; border-bottom:1px solid #28465e }
+#panel #jump label { margin:0 }
+#jump input, #jump button { border:1px solid #38537a; border-radius:4px; background:#112340; font:inherit; padding:6px 8px }
+#jump input { width:0; flex:1 }
+#jump button { color:var(--cyan); border-color:currentColor }
+#jump button:hover { color:#081528; background:var(--cyan) }
 kbd { display:inline-grid; place-items:center; min-width:2em; height:2em; margin-right:4px; background:#112340; border:1px solid #38537a; border-bottom-width:3px; border-radius:5px; font:bold 1em monospace; color:#d5efff }
 kbd:last-of-type { margin-right:10px }
 @media(max-height:510px) { main { width:min(90vw,145svh); margin:8px 0 } header { margin-bottom:12px } footer { margin-top:12px } }

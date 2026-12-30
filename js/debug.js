@@ -1,13 +1,23 @@
-import { sync } from './game.js'
+import { startLevel, sync } from './game.js'
 import { levelRules } from './levels.js'
 
 export function bindDebug(game) {
   const { settings } = game
   const defaults = {...settings}
   const byId = id => document.getElementById(id)
-  const controls = [...document.querySelectorAll('#panel input')]
+  const controls = [...document.querySelectorAll('#panel input:not([type=number])')]
   const key = input => input.id === 'collision' ? 'selfCollision' : input.id
   let fps = 0
+  const target = byId('targetLevel')
+  target.max = Number.MAX_SAFE_INTEGER
+  byId('jump').onsubmit = event => {
+    event.preventDefault()
+    startLevel(game,target.valueAsNumber)
+    byId('panel').hidden = true
+    byId('debug').setAttribute('aria-expanded','false')
+    byId('debug').focus({preventScroll:true})
+    update()
+  }
 
   function update(currentFps = fps) {
     fps = currentFps

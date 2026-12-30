@@ -14,6 +14,8 @@ Tap an arrow key to start. Pip keeps moving until you turn or reach the edge of 
 
 You start with three lives. Each completed level awards one extra life, up to five. The next level loads automatically with a fresh field. The game ends when you run out of lives.
 
+One purple Rotor patrols the blue tiles in **levels 3–5**. From **level 6** onward, two Rotors start on opposite sides of the field. They bounce off the outer edge and the dark territory. Avoid them while moving across captured ground. Unlike mines, they cannot hit your trail.
+
 ## Controls
 
 | Key | Action |
@@ -25,6 +27,8 @@ You start with three lives. Each completed level awards one extra life, up to fi
 | + / − | Adjust Pip's speed in steps of 5 cells/s (range: 20–80, default: 40) |
 
 ## Debug settings
+
+Press **D**, enter a level number and press **Enter** or click **Start** to jump to a fresh field with three lives. Your debug settings carry over. Use **Freeze enemies** to stop mines and Rotors, or disable **Pip ↔ Rotor** to practice without taking hits from Rotors.
 
 Level 1 starts with two mines moving at 60% of Pip's speed. By level 6, five mines move at 90%. Move either mine slider all the way left to restore the level default. Mine count changes apply to the next field, and the minimum area applies to the next cut.
 

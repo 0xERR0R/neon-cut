@@ -10,6 +10,7 @@ export function keyAction(key, repeat) {
 export function bindInput(send) {
   window.addEventListener('keydown', event => {
     if (event.ctrlKey || event.altKey || event.metaKey) return
+    if (event.target.type === 'number' && event.key.toLowerCase() !== 'd') return
     if (event.target.type === 'range' && event.key.startsWith('Arrow')) return
     if (!keyAction(event.key,false)) return
     event.preventDefault()

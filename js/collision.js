@@ -1,4 +1,4 @@
-import { MINE_RADIUS, WIDTH, HEIGHT } from './config.js'
+import { MINE_RADIUS, WIDTH, HEIGHT, TILE } from './config.js'
 import { REVEALED } from './field.js'
 
 const EPS = 1e-9
@@ -43,7 +43,8 @@ export function fits(field,x,y) {
 }
 
 // Sweep a circle against approaching faces and the three reachable corner arcs.
-export function wallHit(field,{x,y,sx,sy},distance) {
+export function wallHit(field,{x,y,sx,sy,kind},distance) {
+  const rotor = kind === 'rotor'
   const ex = x+sx*distance, ey = y+sy*distance
   const left = Math.max(0,Math.floor(Math.min(x,ex)-2))
   const right = Math.min(WIDTH-1,Math.ceil(Math.max(x,ex)+2))
@@ -65,9 +66,16 @@ export function wallHit(field,{x,y,sx,sy},distance) {
     if ((farX ? d<cx : d>cx) || (farY ? d<cy : d>cy)) return
     record(d, cx>=cy-EPS, cy>=cx-EPS)
   }
+  if (rotor) {
+    // Keep the entire sprite inside the canvas, including the blade tips.
+    const margin = TILE/2 - .5
+    record(sx < 0 ? x-margin : WIDTH-1-margin-x,true,false)
+    record(sy < 0 ? y-margin : HEIGHT-1-margin-y,false,true)
+  }
   for (let j=top; j<=bottom; j++) {
     for (let i=left; i<=right; i++) {
-      if (field.cells[j*WIDTH+i] !== REVEALED) continue
+      const revealed = field.cells[j*WIDTH+i] === REVEALED
+      if (rotor ? revealed : !revealed) continue
       const dx = (i-x)*sx-.5, dy = (j-y)*sy-.5
       const tx = dx-MINE_RADIUS, ty = dy-MINE_RADIUS
       if (tx>=dy-EPS && tx<=dy+1+EPS) record(tx,true,false)

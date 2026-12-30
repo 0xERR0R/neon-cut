@@ -47,6 +47,45 @@ function drawMines(ctx,game) {
   }
 }
 
+function drawRotor(ctx,rotor,timeMs) {
+  ctx.save()
+  ctx.translate(rotor.x+.5,rotor.y+.5)
+  ctx.scale(TILE/20,TILE/20)
+  const glow = ctx.createRadialGradient(0,0,4,0,0,21)
+  glow.addColorStop(0,'#c044ff')
+  glow.addColorStop(.45,'#ad30ffa6')
+  glow.addColorStop(1,'#a221ff00')
+  ctx.fillStyle = glow
+  ctx.fillRect(-21,-21,42,42)
+  ctx.rotate(timeMs*.0024)
+  ctx.fillStyle = '#f6e5ff'
+  ctx.strokeStyle = '#df91ff'
+  ctx.lineWidth = .7
+  for (let i=0;i<4;i++) {
+    ctx.beginPath()
+    ctx.moveTo(-2,-3)
+    ctx.lineTo(-3,-9)
+    ctx.quadraticCurveTo(1,-11,7,-7)
+    ctx.lineTo(2,-7)
+    ctx.lineTo(2,-3)
+    ctx.closePath()
+    ctx.fill()
+    ctx.stroke()
+    ctx.rotate(Math.PI/2)
+  }
+  ctx.beginPath()
+  ctx.arc(0,0,4.3,0,2*Math.PI)
+  ctx.fillStyle = '#180d39'
+  ctx.strokeStyle = '#b88fff'
+  ctx.fill()
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.arc(0,0,2.4,0,2*Math.PI)
+  ctx.fillStyle = '#ffcb58'
+  ctx.fill()
+  ctx.restore()
+}
+
 function tile(ctx, x, y, size) {
   const width = (TILE - .42) * size
   const inset = (TILE - width) / 2
@@ -211,11 +250,13 @@ export function render(canvas, game) {
     ctx.restore()
   }
   drawMines(ctx,game)
+  for (const rotor of game.rotors) drawRotor(ctx,rotor,game.timeMs)
   const showPip = game.hitAt === null && !game.gameOver
   if (showPip) robot(ctx,x,y,game.player.pending ?? game.player.facing)
   if (game.settings.showHitboxes) {
     ctx.beginPath()
-    for (const m of game.mines) {
+    const enemies = [...game.mines,...game.rotors]
+    for (const m of enemies) {
       ctx.moveTo(m.x+.5+MINE_RADIUS,m.y+.5)
       ctx.arc(m.x+.5,m.y+.5,MINE_RADIUS,0,Math.PI*2)
     }

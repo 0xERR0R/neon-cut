@@ -38,8 +38,14 @@
         <strong id="headline">Ready?</strong>
         <span id="hint">Press an arrow key to start</span>
       </div>
+      <div id="rotorMarkers"></div>
       <aside id="panel" hidden>
         <div><strong>DEBUG</strong><output id="fps"></output></div>
+        <form id="jump">
+          <label for="targetLevel">Level</label>
+          <input id="targetLevel" type="number" min="1" step="1" required value="1">
+          <button type="submit">Start</button>
+        </form>
         <label for="speed">Pip speed <output id="rate"></output></label>
         <input id="speed" type="range" min="20" max="80" step="5" value="40">
         <label for="mineSpeed">Mine speed <output id="mineRate"></output></label>
@@ -49,7 +55,8 @@
         <small>Count applies next round. Slide either mine control fully left for the level default.</small>
         <label for="minTiles">Minimum area <output id="area"></output></label>
         <input id="minTiles" type="range" min="0" max="64" value="16">
-        <label><input id="frozen" type="checkbox"> Freeze mines</label>
+        <label><input id="frozen" type="checkbox"> Freeze enemies</label>
+        <label><input id="rotorCollision" type="checkbox" checked> Pip ↔ Rotor</label>
         <label><input id="playerCollision" type="checkbox" checked> Pip ↔ Mine</label>
         <label><input id="trailCollision" type="checkbox" checked> Trail ↔ Mine</label>
         <label><input id="collision" type="checkbox" checked> Self-collision</label>

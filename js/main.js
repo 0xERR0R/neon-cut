@@ -3,7 +3,7 @@ import { bindInput } from './input.js'
 import { bindDebug } from './debug.js'
 import { progress } from './field.js'
 import { render } from './renderer.js'
-import { LEVEL_GOAL } from './config.js'
+import { LEVEL_GOAL, WIDTH, HEIGHT } from './config.js'
 
 const game = createGame()
 const canvas = document.querySelector('canvas')
@@ -35,6 +35,19 @@ function updateMessage() {
   previousLevel = game.level
   document.querySelector('#level').textContent = String(game.level).padStart(2,'0')
   document.querySelector('#message').hidden = state === 'playing'
+  const markers = document.querySelector('#rotorMarkers')
+  markers.replaceChildren()
+  if (state === 'ready') {
+    for (const rotor of game.rotors) {
+      const marker = document.createElement('div')
+      marker.className = 'rotorMarker'
+      marker.textContent = 'Rotor'
+      marker.style.left = `${100*(rotor.x+.5)/WIDTH}%`
+      marker.style.top = `${100*(rotor.y+.5)/HEIGHT}%`
+      marker.classList.toggle('below',rotor.y < HEIGHT/2)
+      markers.append(marker)
+    }
+  }
   document.querySelector('#pause span').textContent = game.paused ? 'Resume' : 'Pause'
   const headline = document.querySelector('#headline')
   const hint = document.querySelector('#hint')
@@ -57,6 +70,11 @@ function send(action) {
   if (action === 'debug') {
     panel.hidden = !panel.hidden
     document.querySelector('#debug').setAttribute('aria-expanded', String(!panel.hidden))
+    if (!panel.hidden) {
+      const target = document.querySelector('#targetLevel')
+      target.value = game.level
+      target.select()
+    }
   } else if (action === 'faster' || action === 'slower') {
     sync(game, performance.now())
     const step = action === 'faster' ? 5 : -5
