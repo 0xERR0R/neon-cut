@@ -1,5 +1,5 @@
 import { WIDTH, HEIGHT, TILE, BORDER, MOSAIC_MS, MINE_RADIUS } from './config.js'
-import { HIDDEN, REVEALED, TRAIL } from './field.js'
+import { HIDDEN, REVEALED, TRAIL, reopenTile } from './field.js'
 import { position } from './player.js'
 
 const STEP_MS = 200
@@ -35,6 +35,8 @@ function inspect(cells,x,y) {
 function protectedTile(g,x,y) {
   const near = (px,py,r) => Math.abs(px-x-center)<TILE/2+r && Math.abs(py-y-center)<TILE/2+r
   if (near(...position(g.player),1) || g.rotors.some(r=>near(r.x,r.y,MINE_RADIUS))) return true
+  if (g.fuse && (near(g.fuse.x,g.fuse.y,TILE/2) ||
+      (g.fuse.action && near(g.fuse.action.x,g.fuse.action.y,0)))) return true
   return g.trail.length && near(g.safe%WIDTH,Math.floor(g.safe/WIDTH),0)
 }
 
@@ -107,11 +109,6 @@ export function advanceRivet(g,ms,at) {
   // Recheck at impact: Pip, a rotor or a new capture may have arrived.
   if (g.completedAt !== null || g.hitAt !== null || protectedTile(g,a.x,a.y)) return
   if (g.captures.some(c=>at-c.at<MOSAIC_MS) || !inspect(g.field.cells,a.x,a.y).target) return
-  for (let j=a.y;j<a.y+TILE;j++) {
-    const start = j*WIDTH+a.x
-    g.field.cells.fill(HIDDEN,start,start+TILE)
-  }
-  g.field.repairs++
-  g.field.repairedTiles.set(a.y*WIDTH+a.x,g.field.repairs)
+  reopenTile(g.field,a.x,a.y)
   g.bursts.push({kind:'repair',x:a.x+center,y:a.y+center,at})
 }

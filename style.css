@@ -44,6 +44,7 @@ canvas { width:100%; aspect-ratio:2; display:block }
 #hint::before { content:'› '; } #hint::after { content:' ‹'; }
 .enemyMarker { position:absolute; pointer-events:none; color:#f1ddff; text-shadow:0 0 7px #c474ff,0 1px 3px #070218; text-transform:uppercase; font-weight:bold; font-size:clamp(10px,1vw,15px); letter-spacing:.12em; transform:translate(-50%,calc(-100% - 1.3vw)); display:flex; flex-direction:column; align-items:center }
 .enemyMarker.rivet { color:#ffe19a; text-shadow:0 0 7px #ff7900,0 1px 3px #070218 }
+.enemyMarker.fuse { color:#d5ff9f; text-shadow:0 0 7px #78df0f,0 1px 3px #070218 }
 .enemyMarker::after { content:'↓'; font-size:1.55em; line-height:1 }
 .enemyMarker.below { flex-direction:column-reverse; transform:translate(-50%,1.3vw) }
 .enemyMarker.below::after { content:'↑' }

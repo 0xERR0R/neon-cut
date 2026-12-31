@@ -6,7 +6,16 @@ export function drawBurst(ctx,burst,now) {
   ctx.translate(burst.x+.5,burst.y+.5)
   ctx.globalAlpha = 1-age
   const color = burst.kind === 'mine' ? '#ff4761' : colors.trail
-  const spread = burst.kind === 'repair' ? .4 : 1
+  const spread = burst.kind === 'repair' ? .4 : burst.kind === 'blast' ? burst.size*TILE/16 : 1
+  if (burst.kind === 'blast') {
+    const side=burst.size*TILE
+    ctx.fillStyle='#ff6334aa'
+    ctx.fillRect(-side/2,-side/2,side,side)
+    ctx.beginPath()
+    ctx.arc(0,0,side*Math.sqrt(age)*.5,0,2*Math.PI)
+    ctx.fillStyle='#ffdf78'
+    ctx.fill()
+  }
   for (let i=0; i<20; i++) {
     ctx.rotate(Math.PI/10)
     ctx.fillStyle = i%3 ? color : '#fff3d8'

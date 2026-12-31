@@ -39,6 +39,8 @@ export function bindDebug(game) {
     }
     byId('rate').value = `${settings.speed} cells/s`
     byId('fps').value = `${fps} FPS`
+    byId('intervalValue').value = `${settings.bombInterval} s`
+    byId('blastValue').value = `${settings.blastSize} × ${settings.blastSize}`
     byId('mineRate').value = settings.mineSpeed === null ? `Level: ${level.speed} cells/s` : `${settings.mineSpeed} cells/s`
     byId('count').value = settings.mineCount ?? `Level: ${level.count}`
     byId('area').value = `${settings.minTiles} ${settings.minTiles === 1 ? 'tile' : 'tiles'}`

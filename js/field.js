@@ -11,6 +11,20 @@ export function resolveParts(parts,occupants,minTiles=16) {
 }
 
 export const HIDDEN = 0, REVEALED = 1, TRAIL = 2
+
+export function reopenTile(field,x,y) {
+  if (x<BORDER || y<BORDER || x>=WIDTH-BORDER || y>=HEIGHT-BORDER) return
+  let changed = false
+  for (let j=y;j<y+TILE;j++) {
+    for (let i=x;i<x+TILE;i++) {
+      const id = j*WIDTH+i
+      if (field.cells[id] !== REVEALED) continue
+      field.cells[id] = HIDDEN
+      changed = true
+    }
+  }
+  if (changed) field.repairedTiles.set(y*WIDTH+x,++field.repairs)
+}
 const innerSize = (WIDTH - 2*BORDER) * (HEIGHT - 2*BORDER)
 
 export function createField() {

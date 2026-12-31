@@ -3,6 +3,7 @@ import { REVEALED } from './field.js'
 import { position } from './player.js'
 import { drawBurst, mosaic, scale } from './effects.js'
 import { STRIKE_MS } from './rivet.js'
+import { COUNTDOWN } from './fuse.js'
 import { bonuses, BONUS_RADIUS, isBlinking } from './bonus.js'
 
 const backgrounds = new WeakMap()
@@ -160,6 +161,69 @@ function drawRivet(ctx,rivet) {
   box(-2.6,-2.6,5.2,5.2,2.6,'#ffcb32')
   box(11+reach,-5,4,10,.8,'#ffcb32')
   for (let n=-4;n<=4;n+=4) box(12+reach,n,2,1.6,.2,'#10182f')
+  ctx.restore()
+}
+
+function drawFuse(ctx,g) {
+  const f=g.fuse
+  ctx.save()
+  ctx.translate(f.x+.5,f.y+.5)
+  ctx.rotate(Math.atan2(f.dy,f.dx))
+  ctx.scale(TILE/20,TILE/20)
+  function box(x,y,w,h,r,color) {
+    ctx.fillStyle=color
+    ctx.beginPath()
+    ctx.roundRect(x,y,w,h,r)
+    ctx.fill()
+  }
+  const glow=ctx.createRadialGradient(0,0,5,0,0,17)
+  glow.addColorStop(0,'#aeff50bc')
+  glow.addColorStop(1,'#aeff5000')
+  ctx.fillStyle=glow
+  ctx.fillRect(-18,-18,36,36)
+  for (const y of [-7,7]) {
+    box(-9,y-3,18,6,2,'#10182f')
+    for (let i=0;i<5;i++) box(-8+i*3.5,y-2,2,4,.5,'#cde6ff')
+  }
+  box(-8,-6,16,12,2,'#aeff50')
+  box(5,-4,4,8,1,'#10182f')
+  box(6,-3,2,6,1,'#fff')
+  box(-7,-5,10,10,5,'#10182f')
+  if (!g.bomb) {
+    const ready=f.elapsed>=g.settings.bombInterval*1000-1500
+    const r=ready ? 3.4+.8*Math.sin(f.elapsed*.016) : 3.2
+    box(-2-r,-r,2*r,2*r,r,'#ff5257')
+    box(-4,-2,2,2,1,'white')
+  }
+  ctx.restore()
+}
+
+function drawBomb(ctx,bomb) {
+  const size=bomb.size*TILE
+  const ratio=bomb.remaining/COUNTDOWN
+  ctx.save()
+  ctx.translate(bomb.x+.5,bomb.y+.5)
+  ctx.fillStyle=`rgba(255,45,65,${.17+.09*Math.sin(bomb.remaining*.013)})`
+  ctx.fillRect(-size/2,-size/2,size,size)
+  ctx.strokeStyle='#ff7776'
+  ctx.lineWidth=.36
+  ctx.setLineDash([1.2,.8])
+  ctx.strokeRect(-size/2,-size/2,size,size)
+  ctx.setLineDash([])
+  ctx.beginPath()
+  ctx.arc(0,0,3,0,2*Math.PI)
+  ctx.fillStyle='#080e27'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(0,0,2.8,-Math.PI/2,ratio*2*Math.PI-Math.PI/2)
+  ctx.strokeStyle=ratio>1/3?'#ffc359':'#ff5162'
+  ctx.stroke()
+  ctx.scale(.1,.1)
+  ctx.fillStyle='white'
+  ctx.font='bold 34px monospace'
+  ctx.textAlign='center'
+  ctx.textBaseline='middle'
+  ctx.fillText(Math.ceil(bomb.remaining/1000),0,1)
   ctx.restore()
 }
 
@@ -324,6 +388,7 @@ export function render(canvas, game) {
   const ctx = canvas.getContext('2d')
   drawField(canvas,ctx,game)
   if (game.settings.grid) drawGrid(ctx)
+  if (game.bomb) drawBomb(ctx,game.bomb)
   if (game.bonus.item) drawBonus(ctx,game.bonus)
   const [x,y] = position(game.player).map(v => v+.5)
   if (game.trail.length) {
@@ -344,6 +409,7 @@ export function render(canvas, game) {
   drawMines(ctx,game)
   for (const rotor of game.rotors) drawRotor(ctx,rotor,game.timeMs)
   if (game.rivet) drawRivet(ctx,game.rivet)
+  if (game.fuse) drawFuse(ctx,game)
   const showPip = game.hitAt === null && !game.gameOver
   if (showPip) {
     ctx.save()
@@ -355,6 +421,7 @@ export function render(canvas, game) {
     ctx.beginPath()
     const enemies = [...game.mines,...game.rotors]
     if (game.rivet) enemies.push(game.rivet)
+    if (game.fuse) enemies.push(game.fuse)
     for (const m of enemies) {
       ctx.moveTo(m.x+.5+MINE_RADIUS,m.y+.5)
       ctx.arc(m.x+.5,m.y+.5,MINE_RADIUS,0,Math.PI*2)

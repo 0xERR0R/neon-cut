@@ -61,10 +61,12 @@ function updateMessage() {
   if (state === 'ready') {
     const enemies = [...game.rotors]
     if (game.rivet) enemies.push(game.rivet)
+    if (game.fuse) enemies.push(game.fuse)
     for (const enemy of enemies) {
       const marker = document.createElement('div')
-      marker.className = enemy === game.rivet ? 'enemyMarker rivet' : 'enemyMarker'
-      marker.textContent = enemy === game.rivet ? 'Rivet' : 'Rotor'
+      const name = enemy === game.fuse ? 'Fuse' : enemy === game.rivet ? 'Rivet' : 'Rotor'
+      marker.className = `enemyMarker ${name.toLowerCase()}`
+      marker.textContent = name
       marker.style.left = `${100*(enemy.x+.5)/WIDTH}%`
       marker.style.top = `${100*(enemy.y+.5)/HEIGHT}%`
       marker.classList.toggle('below',enemy.y < HEIGHT/2)

@@ -18,6 +18,10 @@ One purple Rotor patrols the blue tiles in **levels 3–5**. From **level 6** on
 
 From **level 4**, watch for **Rivet**, the orange tracked repair bot. Rivet targets the edge of captured territory. An orange flash warns you before its hydraulic arm turns a tile dark again, reducing your progress. The original border stays intact. Touching Rivet costs one life.
 
+From **level 7**, **Fuse** drives over captured ground at half Pip's normal speed. It looks for the most damaging reachable bomb site, preferring shorter routes in a tie. After an eight-second cooldown, it can plant a bomb if at least 12 of the 25 tiles would be lost. Otherwise it keeps patrolling. A flashing square marks the blast zone for three seconds.
+
+Touching Fuse or letting a blast catch Pip or the open trail costs one life. The explosion destroys mines, Rotors and Rivet, but spares Fuse, pickups and the permanent border. Ghost protects Pip and the trail. Freeze stops the bomber and pauses the countdown. In the debug panel you can adjust the bomb interval and blast size or toggle contact, blast damage and friendly fire separately.
+
 ## Bonuses
 
 Every 30 seconds of active play, one bonus appears at a random spot on the field. Pick it up by touching it or capturing its location. Enemies pass through it. After 10 seconds it blinks for 3 more seconds, then disappears. The timer pauses between levels and while waiting for input after a hit.

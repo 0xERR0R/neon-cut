@@ -5,6 +5,7 @@ import { spawnMines, spawnRotor, flight, assignMines, mineCell, fitMine, remembe
 import { levelRules } from './levels.js'
 import { circleHit, trailHit } from './collision.js'
 import { spawnRivet, planRivet, rivetPosition, advanceRivet } from './rivet.js'
+import { spawnFuse, planFuse, fusePosition, advanceFuse, protectSpawn } from './fuse.js'
 import { createBonusState, collectBonus, pickupFraction, nextBonusEvent, advanceBonuses } from './bonus.js'
 
 function newLevel(level, lives, settings, random) {
@@ -18,6 +19,7 @@ function newLevel(level, lives, settings, random) {
     mines: spawnMines(count,player,random),
     rotors: Array.from({length:rules.rotorCount},(_,i)=>spawnRotor(i)),
     rivet: rules.hasRivet ? spawnRivet() : null,
+    fuse: rules.hasFuse ? spawnFuse() : null, bomb: null,
     hitAt: null, gameOver: false, bursts: []
   }
 }
@@ -27,6 +29,7 @@ export function createGame(random = Math.random) {
     speed: SPEED, grid: false, selfCollision: true,
     mineCount: null, mineSpeed: null, minTiles: 16, frozen: false,
     playerCollision: true, trailCollision: true, rotorCollision: true, rivetCollision: true,
+    fuseCollision: true, bombDamage: true, friendlyFire: true, bombInterval: 8, blastSize: 5,
     infiniteLives: false, showHitboxes: false
   },random)
 }
@@ -104,9 +107,11 @@ function finishHit(g) {
   if (g.gameOver) return
 
   g.player = createPlayer()
+  protectSpawn(g)
   const clearance = 2*TILE
   const nearSpawn = enemy => Math.hypot(enemy.x-g.player.x,enemy.y-g.player.y) < clearance
   if (g.rivet && nearSpawn(g.rivet)) g.rivet = spawnRivet()
+  if (g.fuse && nearSpawn(g.fuse)) g.fuse = spawnFuse()
   for (const [i,rotor] of g.rotors.entries()) {
     if (nearSpawn(rotor)) g.rotors[i] = spawnRotor(i)
   }
@@ -183,7 +188,13 @@ function simulate(g,ms) {
     const rotorSpeed = frozen ? 0 : g.settings.speed*.6
     const rate = g.settings.speed * (effect === 'turbo' ? 2 : 1) / 1000
     const working = g.rivet && !frozen
-    let dt = Math.min(ms-elapsed, (1-p.fraction)/rate, working ? planRivet(g) : Infinity, nextBonusEvent(g.bonus))
+    const bombing = g.fuse && !frozen
+    const fuseStep = bombing ? planFuse(g) : Infinity
+    if (fuseStep <= 1e-8) {
+      if (advanceFuse(g,0,g.timeMs+elapsed)) hit(g,g.timeMs+elapsed)
+      continue
+    }
+    let dt = Math.min(ms-elapsed, (1-p.fraction)/rate, working ? planRivet(g) : Infinity, fuseStep, nextBonusEvent(g.bonus))
     const next = {...p, pending:null}
     let cell = null
     advance(next,dt*rate,id => { cell = id; return true })
@@ -215,6 +226,11 @@ function simulate(g,ms) {
       const fraction = circleHit(from,to,position(p),position(next),MINE_RADIUS+PIP_RADIUS)
       contact = Math.min(contact,fraction*dt)
     }
+    if (!ghost && g.fuse && g.settings.fuseCollision) {
+      const from = [g.fuse.x,g.fuse.y]
+      const to = bombing ? fusePosition(g.fuse,dt) : from
+      contact = Math.min(contact,circleHit(from,to,position(p),position(next),MINE_RADIUS+PIP_RADIUS)*dt)
+    }
     const step = Math.min(dt,contact)
     for (const [i,path] of rotorPaths.entries()) {
       g.rotors[i] = step < dt ? flight(g.field,g.rotors[i],rotorSpeed,step).end : path.end
@@ -231,19 +247,27 @@ function simulate(g,ms) {
       advance(p,step*rate,()=>false)
       hit(g,at)
       if (working) advanceRivet(g,step,at)
+      if (bombing) advanceFuse(g,step,at)
       break
     }
     const previous = p.y*WIDTH+p.x, pending = p.pending
     if (pickup <= 1 && g.bonus.item === item) collectBonus(g)
-    const entering = cell !== null && !g.trail.length && g.field.cells[cell] === HIDDEN
     Object.assign(p,next)
+    // Resolve Rivet's movement before a blast can destroy or relocate it.
+    const detonating = bombing && g.bomb && g.bomb.remaining <= step+1e-8
+    if (working && detonating) advanceRivet(g,step,at)
+    if (bombing && advanceFuse(g,step,at)) {
+      hit(g,at)
+      break
+    }
+    const entering = cell !== null && !g.trail.length && g.field.cells[cell] === HIDDEN
     if (cell !== null) enter(g,cell,previous,at)
     if (entering && g.bonus.active?.type !== 'ghost') {
       const r = Math.max(g.settings.playerCollision ? PIP_RADIUS : 0, g.settings.trailCollision ? TRAIL_RADIUS : 0)
       if (r && g.mines.some(m => Math.hypot(m.x-p.x,m.y-p.y) <= MINE_RADIUS+r)) hit(g,at)
     }
     if (pending && g.hitAt === null && g.completedAt === null) turn(p,pending,g.trail.length>0)
-    if (working) advanceRivet(g,step,at)
+    if (working && !detonating) advanceRivet(g,step,at)
   }
 }
 

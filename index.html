@@ -66,6 +66,13 @@
         <label><input id="frozen" type="checkbox"> Freeze enemies</label>
         <label><input id="rotorCollision" type="checkbox" checked> Pip ↔ Rotor</label>
         <label><input id="rivetCollision" type="checkbox" checked> Pip ↔ Rivet</label>
+        <label><input id="fuseCollision" type="checkbox" checked> Pip ↔ Fuse</label>
+        <label><input id="bombDamage" type="checkbox" checked> Bomb damage</label>
+        <label><input id="friendlyFire" type="checkbox" checked> Friendly fire</label>
+        <label for="bombInterval">Bomb interval <output id="intervalValue"></output></label>
+        <input id="bombInterval" type="range" min="4" max="20" value="8">
+        <label for="blastSize">Blast size <output id="blastValue"></output></label>
+        <input id="blastSize" type="range" min="3" max="9" step="2" value="5">
         <label><input id="playerCollision" type="checkbox" checked> Pip ↔ Mine</label>
         <label><input id="trailCollision" type="checkbox" checked> Trail ↔ Mine</label>
         <label><input id="collision" type="checkbox" checked> Self-collision</label>
