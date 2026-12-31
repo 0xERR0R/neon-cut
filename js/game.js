@@ -1,7 +1,7 @@
-import { WIDTH, SPEED, MOSAIC_MS, LEVEL_GOAL, LEVEL_MESSAGE_MS, MINE_RADIUS, PIP_RADIUS, TRAIL_RADIUS, BURST_MS, MAX_LIVES } from './config.js'
+import { WIDTH, TILE, SPEED, MOSAIC_MS, LEVEL_GOAL, LEVEL_MESSAGE_MS, MINE_RADIUS, PIP_RADIUS, TRAIL_RADIUS, BURST_MS, MAX_LIVES } from './config.js'
 import { HIDDEN, REVEALED, TRAIL, createField, groups, resolveParts, progress } from './field.js'
 import { createPlayer, turn, advance, position } from './player.js'
-import { spawnMines, spawnRotor, flight, assignMines, mineCell, fitMine, rememberSide } from './enemies.js'
+import { spawnMines, spawnRotor, flight, assignMines, mineCell, fitMine, rememberSide, moveMineFromSpawn } from './enemies.js'
 import { levelRules } from './levels.js'
 import { circleHit, trailHit } from './collision.js'
 import { spawnRivet, planRivet, rivetPosition, advanceRivet } from './rivet.js'
@@ -87,7 +87,6 @@ function closeCut(g, at) {
 
 function hit(g, at) {
   const [x,y] = position(g.player)
-  if (!g.trail.length) g.safe = g.player.y*WIDTH+g.player.x
   g.bursts.push({x,y,at,kind:'pip'})
   g.hitAt = at
   g.player.moving = false
@@ -102,15 +101,17 @@ function finishHit(g) {
   g.hitAt = null
   g.started = false
   g.gameOver = g.lives === 0
-  const [x,y] = point(g.safe)
-  Object.assign(g.player,{x,y,fraction:0})
-  // Avoid a second hit on the first input after respawning.
-  if (g.rivet && Math.hypot(g.rivet.x-x,g.rivet.y-y) < 8) g.rivet = spawnRivet(x<WIDTH/2)
+  if (g.gameOver) return
+
+  g.player = createPlayer()
+  const clearance = 2*TILE
+  const nearSpawn = enemy => Math.hypot(enemy.x-g.player.x,enemy.y-g.player.y) < clearance
+  if (g.rivet && nearSpawn(g.rivet)) g.rivet = spawnRivet()
   for (const [i,rotor] of g.rotors.entries()) {
-    if (Math.hypot(rotor.x-x,rotor.y-y) >= 8) continue
-    const spawn = spawnRotor(i)
-    if (Math.hypot(spawn.x-x,spawn.y-y) < 8) spawn.x = WIDTH-spawn.x
-    g.rotors[i] = spawn
+    if (nearSpawn(rotor)) g.rotors[i] = spawnRotor(i)
+  }
+  for (const mine of g.mines) {
+    if (nearSpawn(mine)) moveMineFromSpawn(g.field,mine,g.player,clearance)
   }
 }
 
@@ -256,6 +257,7 @@ export function tick(g, ms) {
     g.captures = g.captures.filter(c => g.timeMs - c.at < MOSAIC_MS)
   }
   if (g.completedAt !== null && g.timeMs - g.completedAt >= MOSAIC_MS + LEVEL_MESSAGE_MS) {
-    Object.assign(g, newLevel(g.level+1,g.lives,g.settings,g.random), {bonus:g.bonus})
+    const bonus = {...g.bonus,active:null}
+    Object.assign(g, newLevel(g.level+1,g.lives,g.settings,g.random), {bonus})
   }
 }

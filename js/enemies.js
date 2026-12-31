@@ -1,6 +1,6 @@
 import { WIDTH, HEIGHT, BORDER, TILE } from './config.js'
 import { fits, wallHit } from './collision.js'
-import { HIDDEN } from './field.js'
+import { HIDDEN, groups } from './field.js'
 
 export const mineCell = m => Math.round(m.y)*WIDTH + Math.round(m.x)
 
@@ -62,6 +62,18 @@ export function fitMine(field,mine,part) {
   mine.x = id%WIDTH
   mine.y = Math.floor(id/WIDTH)
   mine.trapped = free === undefined
+}
+
+// Keep trapped mines on their own side of every completed cut.
+export function moveMineFromSpawn(field,mine,player,clearance) {
+  const region = groups(field,mineCell(mine))
+  const candidates = region.filter(id =>
+    Math.hypot(id%WIDTH-player.x,Math.floor(id/WIDTH)-player.y) >= clearance)
+  const id = nearest(mine,candidates,field)
+  if (id === undefined) return
+  mine.x = id%WIDTH
+  mine.y = Math.floor(id/WIDTH)
+  mine.trapped = false
 }
 
 export function spawnRotor(index) {

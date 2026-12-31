@@ -10,7 +10,7 @@ Tap an arrow key to start. Pip keeps moving until you turn or reach the edge of 
 
 - **Capture territory.** Every region you cut off that contains no mines becomes yours. If mines remain on both sides, you normally capture just the trail.
 - **Trap mines.** Enclose mines in an area smaller than 16 tiles to destroy them and capture the area.
-- **Protect your trail.** You lose a life if a mine touches Pip or the open trail, or if Pip crosses the trail. After the explosion, Pip returns to the start of the cut. Press an arrow key to move again.
+- **Protect your trail.** You lose a life if a mine touches Pip or the open trail, or if Pip crosses the trail. After the explosion, Pip returns to the top center of the field. Nearby enemies move away from the starting point. Press an arrow key to move again.
 
 You start with three lives. Each completed level awards one extra life, up to five. The next level loads automatically with a fresh field. The game ends when you run out of lives.
 
@@ -29,7 +29,7 @@ Every 30 seconds of active play, one bonus appears at a random spot on the field
 | Ghost | Pass through enemies and your own trail for 5 seconds. Mines cannot damage your trail either. |
 | Freeze | Stop enemy movement and repairs for 5 seconds. Contact still costs a life. |
 
-After you collect Turbo, Ghost or Freeze, the countdown shows how long the effect lasts. To try a specific bonus, press **D**, choose its name and click **Spawn**.
+After you collect Turbo, Ghost or Freeze, the countdown shows how long the effect lasts. Timed effects expire when the next level starts. Extra lives carry over. To try a specific bonus, press **D**, choose its name and click **Spawn**.
 
 ## Controls
 

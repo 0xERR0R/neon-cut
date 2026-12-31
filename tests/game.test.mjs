@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createGame, command, tick } from '../js/game.js'
+import { createGame, command, tick, startLevel } from '../js/game.js'
 import { progress } from '../js/field.js'
 import { position } from '../js/player.js'
 
@@ -13,6 +13,28 @@ function fixedMines(g, ...xs) {
   g.settings.frozen = true
   g.mines = xs.map(x=>({x,y:40,sx:1,sy:1}))
 }
+
+test('A hit away from spawn returns Pip to a clear top center and keeps mines in their region',()=>{
+  const g=createGame()
+  startLevel(g,6)
+  g.settings.frozen=true
+  Object.assign(g.player,{x:40,y:4})
+  Object.assign(g.rotors[0],{x:50,y:4})
+  Object.assign(g.rotors[1],{x:120,y:4})
+  Object.assign(g.rivet,{x:121,y:4})
+  g.mines=[{x:120,y:10,sx:1,sy:1},{x:60,y:70,sx:1,sy:1}]
+  for (let x=8;x<232;x++) g.field.cells[18*240+x]=1
+  const before=progress(g.field)
+  move(g,'right',700)
+  assert.equal(g.lives,2)
+  assert.deepEqual(position(g.player),[120,4])
+  assert.equal(g.player.facing,'down')
+  assert.equal(g.started,false)
+  assert.equal(progress(g.field),before)
+  for (const e of [...g.rotors,g.rivet,...g.mines]) assert.ok(Math.hypot(e.x-120,e.y-4)>=8)
+  assert.ok(g.mines[0].y<18)
+  assert.deepEqual([g.mines[1].x,g.mines[1].y],[60,70])
+})
 
 test('A mine on a closing trail uses the last cell it crossed regardless of frame rate',()=>{
   for (const ms of [25,1]) {
@@ -216,7 +238,7 @@ test('Reversals and self-collisions are handled during long frames', () => {
     assert.equal(g.lives,enabled ? 2 : 3)
     if (enabled) {
       tick(g,400)
-      assert.deepEqual(position(g.player),[120,7])
+      assert.deepEqual(position(g.player),[120,4])
       assert.equal(g.trail.length,0)
     } else assert.deepEqual(position(g.player),[117,11])
     assert.equal(progress(g.field),0)
@@ -237,7 +259,7 @@ test('Pause, life loss, game over and restart',()=>{
     command(g,'left')
     tick(g,400)
     assert.equal(g.gameOver,left===0)
-    if(left) assert.deepEqual(position(g.player),[120,7])
+    if(left) assert.deepEqual(position(g.player),[120,4])
   }
   command(g,'restart')
   assert.equal(g.lives,3)

@@ -14,6 +14,26 @@ function place(g,type,x=120,y=4) {
   Object.assign(g.bonus.item,{x,y})
 }
 
+test('Timed effects collected on the winning cut expire before the next level',()=>{
+  for (const type of ['freeze','turbo','ghost']) {
+    const g=createGame()
+    g.mines=[]
+    place(g,type,180,60)
+    move(g,'down',2700)
+    assert.equal(g.bonus.active.type,type)
+    const next=g.bonus.next-g.bonus.time
+    tick(g,1900)
+    assert.equal(g.level,2)
+    assert.equal(g.bonus.active,null)
+    assert.equal(g.bonus.next-g.bonus.time,next)
+    assert.equal(g.lives,4)
+    const x=g.mines[0].x
+    move(g,'right',100)
+    assert.notEqual(g.mines[0].x,x)
+    assert.equal(g.player.x,124)
+  }
+})
+
 test('A fractional spawn timestamp cannot stall the clock on expiry',()=>{
   const g=createGame(()=>.5)
   move(g,'left',3400.1)
